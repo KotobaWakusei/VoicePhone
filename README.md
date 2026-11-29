@@ -48,7 +48,7 @@ Voicebox uses a modular backend architecture. Each model runtime and resource pa
 
 | Model | Status | Highlights |
 |---|---|---|
-| [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) | ✅ Supported | V2 Pro, V2 Pro Plus, and V5 Turbo; cross-lingual cloning and on-device `.ckpt` / `.pth` conversion |
+| [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) | ✅ Supported | V2 Pro, V2 Pro Plus, V4, and V5 Turbo; cross-lingual cloning, community voice browsing, and on-device `.ckpt` / `.pth` conversion |
 | [Ming-TTS 0.5B](https://github.com/inclusionAI/Ming-3.0-tts) | ✅ Supported | 93 built-in official voices, single-clip cloning, emotion and dialect controls, reading instructions, and streaming playback |
 | [Qwen3-TTS-0.6B](https://github.com/QwenLM/Qwen3-TTS) | ✅ Supported | Official `0.6B-Base` Q4_K_M weights, 10 languages, zero-shot cloning and direct speech, streaming playback, and on-device `.safetensors` conversion |
 | [CosyVoice3-0.5B-2512](https://github.com/FunAudioLLM/CosyVoice) | 🔧 Inference Ready | Mobile inference verified; app integration pending |
@@ -60,20 +60,20 @@ Voicebox uses a modular backend architecture. Each model runtime and resource pa
 
 - **On-demand model packs**: The app and inference backends are decoupled. Download, verify, or uninstall individual model runtimes and packs on demand inside the app without bloating the APK.
 - **Offline inference with hardware acceleration**: Everything runs locally once models are ready, with no network calls or cloud GPUs. Built for GPU-accelerated mobile devices (WebGPU / Vulkan), with additional Qualcomm NPU hybrid acceleration (QNN / Hexagon HTP) on compatible Snapdragon phones.
-- **Zero-shot cloning and expressive controls**: GPT-SoVITS supports cross-lingual voice transfer and direct on-device import of native `.ckpt` and `.pth` checkpoints; Ming-TTS 0.5B includes 93 official voices, single-clip cloning, speed/pitch/volume controls, emotions, dialects, natural-language reading instructions, and real-time streaming playback; Qwen3-TTS-0.6B adds 10-language synthesis, zero-shot cloning and reference-free speech, streaming playback, Talker/Subtalker sampling controls, and on-device `.safetensors` checkpoint conversion.
+- **Zero-shot cloning and expressive controls**: GPT-SoVITS supports V2 Pro, V2 Pro Plus, V4, and V5 Turbo, cross-lingual voice transfer, community voice browsing, and direct on-device import of native `.ckpt` and `.pth` checkpoints; Ming-TTS 0.5B includes 93 official voices, single-clip cloning, speed/pitch/volume controls, emotions, dialects, natural-language reading instructions, and real-time streaming playback; Qwen3-TTS-0.6B adds 10-language synthesis, zero-shot cloning and reference-free speech, streaming playback, Talker/Subtalker sampling controls, and on-device `.safetensors` checkpoint conversion.
 - **Native QQ voice messages**: Send generated audio directly as native, tap-to-play QQ voice messages rather than audio attachments. [Watch QQ demo](https://github.com/Renakoni/Voicebox/blob/main/.github/assets/demo-qq.mp4)
 - **Local HTTP API**: Lightweight `127.0.0.1` server for audiobook readers, Tasker, or other clients, with desktop access supported via ADB port forwarding.
 - **Verified in-app updates**: Check GitHub for new releases inside the app, with automatic verification of file size, SHA-256, package name, and version.
 
 ## Getting Started
 
-Download **Voicebox 1.2.3** from [Releases](https://github.com/Renakoni/Voicebox/releases/latest) (requires an ARM64 device running Android 11 or later; Qwen3-TTS-0.6B requires Android 12+ and Vulkan 1.2 with 16-bit storage buffers).
+Download **Voicebox 1.2.4** from [Releases](https://github.com/Renakoni/Voicebox/releases/latest) (requires an ARM64 device running Android 11 or later; Qwen3-TTS-0.6B requires Android 12+ and Vulkan 1.2 with 16-bit storage buffers).
 
 > [!WARNING]
 > Versions 1.2.0 and later cannot be installed over releases prior to 1.2.0. If you are upgrading from an older pre-1.2.0 build, uninstall it first (1.2.0+ releases update in place).
 
 1. **Install models**: Open **Models** and install **GPT-SoVITS**, **Ming-TTS 0.5B**, or **Qwen3-TTS-0.6B** as needed.
-2. **Set up voices**: Open **Voices** to pick an official voice, or record/import a reference clip with its transcript to clone a voice. You can also import local `.ckpt` / `.pth` weights for GPT-SoVITS, or `.safetensors` + `config.json` checkpoints for Qwen3-TTS-0.6B.
+2. **Set up voices**: Open **Voices** to pick an official voice, browse community voices (available after installing GPT-SoVITS common resources), or record/import a reference clip with its transcript to clone a voice. You can also import local `.ckpt` / `.pth` weights for GPT-SoVITS, or `.safetensors` + `config.json` checkpoints for Qwen3-TTS-0.6B.
 3. **Create and export**: Open **Create**, pick a voice and adjust your settings, enter text, and generate. Play, save, share, or send the result to QQ.
 
 <details>
@@ -95,6 +95,8 @@ All mobile benchmarks were measured on a **Xiaomi 14 (Snapdragon 8 Gen 3, 16 GB 
 |---|---|---:|---:|---:|
 | GPT-SoVITS V2 Pro Plus | GPU | 0.614 | 0.556 | 99.34% |
 | GPT-SoVITS V2 Pro Plus | GPU + NPU | 0.627 | 0.511 | 99.72% |
+| GPT-SoVITS V4 | GPU | 1.992 | 1.822 | 100.00% / 100.00% |
+| GPT-SoVITS V4 | GPU + NPU | 1.267 | 0.927 | 100.00% / 99.21% |
 | GPT-SoVITS V5 Turbo | GPU | 2.038 | 1.816 | 99.72% |
 | GPT-SoVITS V5 Turbo | GPU + NPU | 1.313 | 0.954 | 99.62% |
 | Ming-TTS 0.5B | GPU | 1.821 | 1.055 | 100.00% / 100.00% |
@@ -103,7 +105,7 @@ All mobile benchmarks were measured on a **Xiaomi 14 (Snapdragon 8 Gen 3, 16 GB 
 | Qwen3-TTS-0.6B | GPU + NPU | 0.991 | 0.707 | 100.00% / 100.00% |
 
 - **RTF (Real-Time Factor)**: Inference time ÷ audio duration. Values below `1.0` run faster than real-time playback.
-- **ASR agreement**: Transcribed offline with SenseVoice and scored after stripping punctuation as `(1 − character edit distance ÷ reference length) × 100%`. For Ming-TTS 0.5B and Qwen3-TTS-0.6B, values show short / long results respectively.
+- **ASR agreement**: Transcribed offline with SenseVoice and scored after stripping punctuation as `(1 − character edit distance ÷ reference length) × 100%`. For GPT-SoVITS V4, Ming-TTS 0.5B, and Qwen3-TTS-0.6B, values show short / long results respectively.
 - **Execution paths**: GPU runs on CPU + WebGPU (GPT-SoVITS / Ming-TTS) or CPU + Vulkan (Qwen3-TTS); GPU + NPU adds Qualcomm QNN or Hexagon HTP heterogeneous acceleration.
 
 <details>
@@ -118,6 +120,8 @@ The desktop baseline runs the [official repository](https://github.com/RVC-Boss/
 | V2 Pro Plus | GPT-SoVITS · RTX 3070 Ti Laptop | 1.380 ± 0.382 | 0.341 ± 0.089 | 6.153 ± 0.301 | 0.265 ± 0.007 |
 | V2 Pro Plus | Voicebox · GPU | 2.587 ± 0.182 | 0.614 ± 0.043 | 12.637 ± 0.453 | 0.556 ± 0.005 |
 | V2 Pro Plus | Voicebox · GPU + NPU | 2.618 ± 0.927 | 0.627 ± 0.286 | 11.955 ± 0.608 | 0.511 ± 0.007 |
+| V4 (4-step) | Voicebox · GPU | 7.767 ± 0.253 | 1.992 ± 0.058 | 41.348 ± 2.913 | 1.822 ± 0.050 |
+| V4 (4-step) | Voicebox · GPU + NPU | 5.197 ± 0.284 | 1.267 ± 0.046 | 20.700 ± 1.141 | 0.927 ± 0.018 |
 | V5 Turbo | GPT-SoVITS · RTX 3070 Ti Laptop | 1.680 ± 0.326 | 0.416 ± 0.086 | 6.217 ± 0.566 | 0.278 ± 0.021 |
 | V5 Turbo | Voicebox · GPU | 8.173 ± 0.429 | 2.038 ± 0.102 | 40.676 ± 2.589 | 1.816 ± 0.043 |
 | V5 Turbo | Voicebox · GPU + NPU | 5.367 ± 0.301 | 1.313 ± 0.074 | 21.479 ± 0.867 | 0.954 ± 0.021 |
@@ -129,8 +133,10 @@ Waveform error compares phone GPU + NPU output against official PyTorch FP32 und
 | Model | RMS Short | RMS Long | ASR · Official CUDA | ASR · Phone GPU | ASR · Phone GPU + NPU |
 |---|---:|---:|---:|---:|---:|
 | V2 Pro Plus | 0.2323% | 0.2351% | 99.06% | 99.34% | 99.72% |
+| V4 (4-step) | — | — | — | 100.00% / 100.00% | 100.00% / 99.21% |
 | V5 Turbo | 1.4489% | 0.6537% | 99.25% | 99.72% | 99.62% |
 
+- **V4 (4-step) notes**: Measured on Voicebox 1.2.4 with GPT-SoVITS runtime v10 (custom ONNX Runtime) and official V4 weights, outputting 48 kHz mono 16-bit PCM WAV (`3.904 ± 0.222 s` / `4.104 ± 0.222 s` short, `22.676 ± 1.115 s` / `22.320 ± 0.873 s` long for GPU / GPU + NPU). Under GPU + NPU, each acoustic chunk runs 3 Hexagon HTP steps and 1 WebGPU step, lowering short RTF by **36.4%** (`1.992 → 1.267`) and long RTF by **49.1%** (`1.822 → 0.927`, faster than real time). Across all 40 formal clips, 0 PCM samples clipped, skin temperature stayed `32.9–44.0 °C` at request start (`44.6 °C` peak), and Android thermal status remained `0`.
 - **Relative RMS error**: `RMS(phone − official) ÷ RMS(official) × 100%`; lower means closer numerical match to FP32.
 - See [Architecture and Optimizations](docs/METHODS_EN.md) for model analysis and scheduling details.
 
