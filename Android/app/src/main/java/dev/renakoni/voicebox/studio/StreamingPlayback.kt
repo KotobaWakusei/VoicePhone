@@ -9,8 +9,10 @@ import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.core.content.ContextCompat
 import java.io.File
 import java.nio.ByteBuffer
@@ -50,7 +52,7 @@ internal class StreamingPlayback(
             IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
-    fun start(target: File, sampleRate: Int) {
+    fun start(target: File, sampleRate: Int, patchStreamStart: Long? = null) {
         check(directory == null && target.mkdirs())
         directory = target
         complete = false
@@ -58,7 +60,7 @@ internal class StreamingPlayback(
         update(state)
         job = scope.launch {
             try {
-                play(target, sampleRate)
+                play(target, sampleRate, patchStreamStart)
                 stop()
             } catch (error: CancellationException) {
                 throw error
@@ -83,15 +85,21 @@ internal class StreamingPlayback(
         publish(state.copy(paused = true, playing = false))
     }
 
-    private suspend fun play(directory: File, sampleRate: Int) {
+    private suspend fun play(directory: File, sampleRate: Int, patchStreamStart: Long?) {
         var next = 0
         var acknowledged = 0
         var written = 0L
         var clip: ByteBuffer? = null
+        var endOfInput = false
         val clipEnds = ArrayDeque<Long>()
+        var firstHead = true
         while (true) {
             var player = track
             val played = player?.playbackHeadPosition?.toLong()?.and(0xffffffffL) ?: 0L
+            if (patchStreamStart != null && firstHead && played > 0) {
+                firstHead = false
+                Log.i("VoxCPM", "tap_to_first_head_ms=${(System.nanoTime() - patchStreamStart) / 1e6}")
+            }
             val firstAcknowledgement = acknowledged
             while (clipEnds.firstOrNull()?.let { played >= it } == true) {
                 acknowledged++
@@ -102,36 +110,49 @@ internal class StreamingPlayback(
                     File(directory, "played-$index").createNewFile()
                 }
             }
-            val drained = complete && clipEnds.isEmpty()
-            if (clip == null && !state.paused) {
-                val bytes = withContext(Dispatchers.IO) {
-                    File(directory, "$next.pcm").takeIf(File::isFile)?.readBytes()
+            val synthesisFinished = complete
+            if (clip == null && !endOfInput && (!state.paused || (synthesisFinished && played >= written))) {
+                clip = withContext(Dispatchers.IO) {
+                    File(directory, "$next.pcm").takeIf(File::isFile)?.readBytes()?.let(ByteBuffer::wrap)
                 }
-                if (bytes == null && drained) return
-                clip = bytes?.let(ByteBuffer::wrap)
-            } else if (clip == null && drained && withContext(Dispatchers.IO) { !File(directory, "$next.pcm").isFile }) {
+                endOfInput = synthesisFinished && clip == null
+            }
+            if (endOfInput && played >= written) {
+                if (patchStreamStart != null && player != null) {
+                    Log.i("VoxCPM", "played_frames=$played underruns=${player.underrunCount}")
+                }
                 return
             }
             val buffer = clip
+            if (patchStreamStart != null && !state.paused && player == null) {
+                player = openTrack(sampleRate).also { track = it }
+            }
             if (!state.paused && (buffer != null || played < written)) {
                 if (player == null) player = openTrack(sampleRate).also { track = it }
+                if (patchStreamStart != null && written == 0L && buffer != null && Build.VERSION.SDK_INT >= 31) {
+                    player.setStartThresholdInFrames(buffer.remaining() / 2)
+                }
+                var startAfterWrite = false
                 if (player.playState != AudioTrack.PLAYSTATE_PLAYING) {
-                    if (audioManager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) player.play()
-                    else pause()
+                    if (audioManager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                        startAfterWrite = patchStreamStart != null && written == 0L
+                        if (!startAfterWrite) player.play()
+                    } else pause()
                 }
                 if (!state.paused && buffer != null) {
                     val count = player.write(buffer, buffer.remaining(), AudioTrack.WRITE_NON_BLOCKING)
                     check(count >= 0 && count % 2 == 0) { "AudioTrack write failed ($count)" }
                     written += count / 2
                     if (!buffer.hasRemaining()) {
-                        clipEnds.addLast(written)
+                        if (patchStreamStart == null) clipEnds.addLast(written)
                         next++
                         clip = null
                     }
                 }
+                if (startAfterWrite && written > 0) player.play()
             }
             publish(state.copy(elapsedMs = played * 1000 / sampleRate, playing = !state.paused && played < written))
-            delay(20)
+            delay(if (patchStreamStart != null && firstHead && written > 0 && !state.paused) 5 else 20)
         }
     }
 

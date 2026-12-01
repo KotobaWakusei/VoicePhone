@@ -20,6 +20,7 @@ import dev.renakoni.voicebox.studio.community.CommunityBrowser
 import dev.renakoni.voicebox.studio.community.CommunityReferences
 import dev.renakoni.voicebox.studio.community.CommunitySelection
 import dev.renakoni.voicebox.VoiceBoxApplication
+import dev.renakoni.voicebox.requiresPairedReference
 
 import dev.renakoni.voicebox.R
 import dev.renakoni.voicebox.BuildConfig
@@ -78,7 +79,10 @@ import java.util.UUID
 data class VoiceDraft(val id: String = UUID.randomUUID().toString(), val name: String = "",
     val modelRef: ModelRef? = null, val audioPath: String = "", val audioName: String = "",
     val transcript: String = "", val durationMs: Long = 0, val referenceLanguage: String = "auto", val avatarPath: String = "",
-    val communityPreset: Boolean = false)
+    val communityPreset: Boolean = false) {
+    fun transcriptOptional(audioOptional: Boolean) =
+        audioOptional && (audioPath.isBlank() || modelRef?.requiresPairedReference != true)
+}
 
 internal enum class CheckpointFormat(val capability: VoiceImport, val title: String, val firstLabel: Int, val secondLabel: Int,
     val firstExtension: String, val secondExtension: String) {
@@ -634,7 +638,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             editorError = UiText(R.string.voice_fields_required)
             return
         }
-        if (!optionalReference(value.modelRef) && (value.audioPath.isBlank() || value.transcript.isBlank())) {
+        val audioOptional = optionalReference(value.modelRef)
+        if ((!audioOptional && value.audioPath.isBlank()) || (!value.transcriptOptional(audioOptional) && value.transcript.isBlank())) {
             editorError = UiText(R.string.reference_required)
             return
         }
@@ -670,7 +675,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     avatars.save(voice.id, value.avatarPath)
                     if (old != null && old != voice.audioPath && previous.none { it.id != voice.id && it.audioPath == old }) {
-                        File(old).takeIf { it.parentFile == referenceRoot }?.delete()
+                        deleteSavedReference(old)
                     }
                     deleteDraftFile(value.audioPath)
                     voice
@@ -704,7 +709,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     try {
                         avatars.save(voice.id, "")
                         if (remaining.none { it.audioPath == voice.audioPath }) {
-                            File(voice.audioPath).takeIf { it.parentFile == referenceRoot }?.delete()
+                            deleteSavedReference(voice.audioPath)
                         }
                         store.releaseCommunityReferenceLink(voice.id)?.let { communityReferenceBundle(it).delete() }
                     } catch (error: Exception) {
@@ -738,6 +743,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun generate() {
+        val tapped = System.nanoTime()
         if (!canGenerate) return
         val voice = selectedVoice ?: return
         val model = modelFor(voice) ?: return
@@ -772,7 +778,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             options = options)
         if (creationSettings.streaming) {
             val directory = File(app.cacheDir, "synthesis-streams/${request.context.requestId}")
-            if (runCatching { streamAudio.start(directory, provider.streamSampleRate) }.isFailure) {
+            val patchStreamStart = tapped.takeIf { model.ref.backendId == "voxcpm15" }
+            if (runCatching { streamAudio.start(directory, provider.streamSampleRate, patchStreamStart) }.isFailure) {
                 generationError = UiText(R.string.generation_failed)
                 return
             }
@@ -1139,7 +1146,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         if (busy || fileBusy) return
         val model = modelFor(official) ?: return
         val voice = voiceFor(official)
-        if (official.ref.backendId == QwenModelPackage.BACKEND) {
+        if (official.ref.backendId in setOf(QwenModelPackage.BACKEND, "voxcpm15")) {
             voice?.let(::beginEditVoice)
             return
         }
@@ -1390,6 +1397,15 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun clearEditorError() { editorError = null }
     fun clearGenerationError() { generationError = null }
     fun clearPortError() { apiPortError = null }
+
+    private fun deleteSavedReference(path: String) {
+        val recording = File(path)
+        if (recording.parentFile != referenceRoot) return
+        recording.delete()
+        File(app.cacheDir, "voxcpm15-voices").listFiles { _, name ->
+            name.startsWith("${recording.name}-") && name.endsWith(".f32")
+        }?.forEach { it.delete() }
+    }
 
     private fun deleteDraftFile(path: String) {
         File(path).takeIf { it.parentFile == referenceRoot && it.name.startsWith("draft-") }?.delete()
