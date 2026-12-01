@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-6E665F?style=flat-square" alt="AGPL-3.0 许可"></a>
   <br>
   <img src="https://img.shields.io/badge/Runtime-ONNX%20Runtime%20%C2%B7%20ggml-4B6478?style=flat-square&amp;logo=onnx&amp;logoColor=white" alt="ONNX Runtime 与 ggml">
-  <img src="https://img.shields.io/badge/GPU-WebGPU%20%C2%B7%20Vulkan-4D6D73?style=flat-square&amp;logo=webgpu&amp;logoColor=white" alt="WebGPU 与 Vulkan">
+  <img src="https://img.shields.io/badge/GPU-WebGPU%20%C2%B7%20Vulkan%20%C2%B7%20OpenCL-4D6D73?style=flat-square&amp;logo=webgpu&amp;logoColor=white" alt="WebGPU、Vulkan 与 OpenCL">
   <img src="https://img.shields.io/badge/NPU-Qualcomm%20QNN%20%C2%B7%20Hexagon-5C5675?style=flat-square&amp;logo=qualcomm&amp;logoColor=white" alt="Qualcomm QNN 与 Hexagon">
 </p>
 
@@ -51,6 +51,7 @@ Voicebox 采用插件化后端架构，各模型的运行库与资源包均在�
 | [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) | ✅ 已支持 | 支持 V2 Pro、V2 Pro Plus、V4 与 V5 Turbo，支持跨语种克隆、社区音色浏览与在手机上直接导入转换 `.ckpt` / `.pth` 权重 |
 | [Ming-TTS 0.5B](https://github.com/inclusionAI/Ming-3.0-tts) | ✅ 已支持 | 内置 93 个官方音色，支持单音频克隆、情感与方言控制、朗读指令及流式播放 |
 | [Qwen3-TTS-0.6B](https://github.com/QwenLM/Qwen3-TTS) | ✅ 已支持 | 官方 `0.6B-Base` Q4_K_M 权重，支持 10 种语言、零样本克隆与直接朗读、流式播放，以及在手机上直接导入转换 `.safetensors` 权重 |
+| [VoxCPM 1.5](https://github.com/OpenBMB/VoxCPM) | ✅ 已支持 | 官方 `Q8_0` 权重，支持中英双语、零样本克隆与默认音色、44.1 kHz 高保真输出、流式播放及 CFG / 采样步数控制 |
 | [CosyVoice3-0.5B-2512](https://github.com/FunAudioLLM/CosyVoice) | 🔧 推理已完成 | 移动端推理已跑通，待接入应用 |
 | [IndexTTS-2.5](https://github.com/index-tts/index-tts) | 🗺️ 计划接入 | 适配规划中 |
 | [Fish Audio S1-mini](https://github.com/fishaudio/fish-speech) | 🗺️ 计划接入 | 适配规划中 |
@@ -59,20 +60,20 @@ Voicebox 采用插件化后端架构，各模型的运行库与资源包均在�
 ## 核心特性
 
 - **多模型按需扩展**：应用本体与推理后端分离，各模型运行库和资源包可在软件内按需下载、校验或卸载，不让安装包过度膨胀。
-- **全离线与硬件加速**：模型就绪后全程本地运行，无需联网与云端显卡。面向支持 GPU 加速（WebGPU / Vulkan）的移动设备设计，兼容的高通骁龙机型可进一步启用 NPU 混合加速（QNN / Hexagon HTP）。
-- **零样本克隆与声音控制**：GPT-SoVITS 支持 V2 Pro、V2 Pro Plus、V4 与 V5 Turbo，支持跨语种克隆、社区音色浏览，以及在手机上直接导入转换原生 `.ckpt` 与 `.pth` 权重；Ming-TTS 0.5B 内置 93 个官方音色，支持单音频克隆、语速音高音量调节、情感与方言控制、朗读指令及边生成边播放；Qwen3-TTS-0.6B 支持 10 种语言、零样本克隆与无参考直接朗读、流式播放、主/子模型采样参数控制，以及在手机上直接导入转换 `.safetensors` 权重。
+- **全离线与硬件加速**：模型就绪后全程本地运行，无需联网与云端显卡。面向支持 GPU 加速（WebGPU / Vulkan / OpenCL）的移动设备设计，兼容的高通骁龙机型可进一步启用 NPU 混合加速（QNN / Hexagon HTP）。
+- **零样本克隆与声音控制**：GPT-SoVITS 支持 V2 Pro、V2 Pro Plus、V4 与 V5 Turbo，支持跨语种克隆与社区音色浏览；Ming-TTS 0.5B 内置 93 个官方音色，支持单音频克隆、语速音高音量调节、情感与方言控制、朗读指令及边生成边播放；Qwen3-TTS-0.6B 支持 10 种语言、零样本克隆与无参考直接朗读、流式播放及主/子模型采样参数控制；VoxCPM 1.5 支持中英双语 44.1 kHz 合成、零样本克隆与内置默认音色及流式播放。
 - **原生 QQ 语音条发送**：生成后可直接发送为 QQ 聊天中的原生可播放语音消息，支持一键对接目标会话。[查看 QQ 发送演示](https://github.com/Renakoni/Voicebox/blob/main/.github/assets/demo-qq.mp4)
 - **本地 HTTP 服务**：内置轻量 `127.0.0.1` HTTP 接口，方便「阅读」等听书软件、Tasker 或其他客户端调度合成，PC 端也可通过 ADB 端口转发调用。
 - **应用内更新校验**：支持检查 GitHub 最新版本，下载后自动核对文件大小、SHA-256 与包名版本。
 
 ## 快速上手
 
-从 [Releases](https://github.com/Renakoni/Voicebox/releases/latest) 下载 **Voicebox 1.2.4**，需 Android 11 及以上的 ARM64 设备（使用 Qwen3-TTS-0.6B 需 Android 12 及以上且 GPU 支持 Vulkan 1.2 与 16 位存储缓冲区）。
+从 [Releases](https://github.com/Renakoni/Voicebox/releases/latest) 下载 **Voicebox 1.2.5**，需 Android 11 及以上的 ARM64 设备（使用 Qwen3-TTS-0.6B 需 Android 12+ 且 GPU 支持 Vulkan 1.2 与 16 位存储缓冲区；使用 VoxCPM 1.5 需 Android 12+）。
 
 > [!WARNING]
 > 1.2.0 及以上版本不支持从 1.2.0 之前的旧版本覆盖安装。如仍在使用 1.2.0 之前的旧版，请先卸载再安装（1.2.0 及后续版本支持直接更新）。
 
-1. **安装模型**：进入模型页，按需安装 **GPT-SoVITS**、**Ming-TTS 0.5B** 或 **Qwen3-TTS-0.6B**。
+1. **安装模型**：进入模型页，按需安装 **GPT-SoVITS**、**Ming-TTS 0.5B**、**Qwen3-TTS-0.6B** 或 **VoxCPM 1.5**。
 2. **准备音色**：进入音色页，选用官方音色、进入社区浏览并导入音色（需先安装 GPT-SoVITS 通用资源），或录制、导入参考音频并填写原文来克隆音色；使用 GPT-SoVITS 时可直接导入本地 `.ckpt` 与 `.pth` 权重，使用 Qwen3-TTS-0.6B 时可直接导入 `.safetensors` 与 `config.json` 权重。
 3. **生成与输出**：进入创作页，选好音色与参数，输入文字即可生成。完成后可试听、保存、分享或发送为 QQ 语音。
 
@@ -89,7 +90,7 @@ Voicebox 采用插件化后端架构，各模型的运行库与资源包均在�
 
 ## 性能与质量
 
-手机端基准均在 **小米 14（骁龙 8 Gen 3，16 GB RAM）** 上实测。测试沿用同一套中文短句（约 3.5–4.5 秒）与长段（约 19–24 秒）文本，使用官方权重或固定预设与随机种子；模型加载与缓存就绪后，在常温无热降频状态下，每种配置与文本长度各重复生成 **10 次**，取均值与标准差。
+手机端基准均在 **小米 14（骁龙 8 Gen 3，16 GB RAM）** 上实测。测试沿用同一套中文短句（约 3.5–5 秒）与长段（约 19–26 秒）文本，使用官方权重或固定预设与随机种子；模型加载与缓存就绪后，在常温无热降频状态下，每种配置与文本长度各重复生成 **10 次**，取均值与标准差。
 
 | 模型 | 执行路径 | 短句 RTF | 长段 RTF | ASR 转写一致率 |
 |---|---|---:|---:|---:|
@@ -103,10 +104,12 @@ Voicebox 采用插件化后端架构，各模型的运行库与资源包均在�
 | Ming-TTS 0.5B | GPU + NPU | 1.599 | 0.574 | 100.00% / 99.89% |
 | Qwen3-TTS-0.6B | GPU | 1.105 | 0.781 | 100.00% / 100.00% |
 | Qwen3-TTS-0.6B | GPU + NPU | 0.991 | 0.707 | 100.00% / 100.00% |
+| VoxCPM 1.5 | GPU | 0.861 | 0.865 | 100.00% / 100.00% |
+| VoxCPM 1.5 | GPU + NPU | 0.504 | 0.462 | 100.00% / 100.00% |
 
 - **RTF**：推理耗时 ÷ 音频时长，小于 `1.0` 表示生成快于播放。
-- **ASR 转写一致率**：使用离线 SenseVoice 识别生成音频，去除标点后按 `（1 − 字符编辑距离 ÷ 原文字数）× 100%` 计算。GPT-SoVITS V4、Ming-TTS 0.5B 与 Qwen3-TTS-0.6B 列中依次为短句与长段结果。
-- **执行路径**：GPU 路径由 CPU 与 WebGPU（GPT-SoVITS / Ming-TTS）或 CPU 与 Vulkan（Qwen3-TTS）协同运算；GPU + NPU 路径进一步接入 Qualcomm QNN 或 Hexagon HTP 进行异构加速。
+- **ASR 转写一致率**：使用离线 SenseVoice 识别生成音频，去除标点后按 `（1 − 字符编辑距离 ÷ 原文字数）× 100%` 计算。GPT-SoVITS V4、Ming-TTS 0.5B、Qwen3-TTS-0.6B 与 VoxCPM 1.5 列中依次为短句与长段结果。
+- **执行路径**：GPU 路径由 CPU 与 WebGPU（GPT-SoVITS / Ming-TTS）、CPU 与 Vulkan（Qwen3-TTS）或 CPU 与 OpenCL（VoxCPM 1.5）协同运算；GPU + NPU 路径进一步接入 Qualcomm QNN 或 Hexagon HTP 进行异构加速。
 
 <details>
 <summary><strong>GPT-SoVITS 详细基准</strong></summary>
@@ -180,6 +183,25 @@ Voicebox 采用插件化后端架构，各模型的运行库与资源包均在�
 
 </details>
 
+<details>
+<summary><strong>VoxCPM 1.5 详细基准</strong></summary>
+
+使用 Voicebox 1.2.4 集成测试版、VoxCPM 1.5 v7 桥接与官方 `Q8_0` 权重（4 个 CPU 线程、CFG `2.0`、`10` 采样步、种子 `12345`），在前台整句合成模式下使用同一份 4.325 秒中文参考录音及原文克隆音色，输出 44.1 kHz 单声道 16-bit PCM WAV。
+
+| 执行路径 | 文本 | 音频时长（秒） | 请求总耗时（秒） | 核心推理耗时（秒） | 首批 PCM（秒） | 推理 RTF | 转写一致率 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| GPU（`CPU + Adreno`） | 短句 | 4.96 ± 0.00 | 4.34 ± 0.16 | 4.27 ± 0.17 | 1.30 ± 0.03 | 0.861 ± 0.034 | 100.00% |
+| GPU（`CPU + Adreno`） | 长段 | 24.32 ± 0.00 | 21.15 ± 0.72 | 21.03 ± 0.72 | 1.46 ± 0.02 | 0.865 ± 0.030 | 100.00% |
+| GPU + NPU（`CPU + Adreno + HTP`） | 短句 | 4.96 ± 0.00 | 2.57 ± 0.03 | 2.50 ± 0.03 | 0.93 ± 0.01 | 0.504 ± 0.006 | 100.00% |
+| GPU + NPU（`CPU + Adreno + HTP`） | 长段 | 25.86 ± 0.20 | 12.05 ± 0.13 | 11.93 ± 0.13 | 1.11 ± 0.02 | 0.462 ± 0.004 | 100.00% |
+
+- **后端与 NPU 收益**：两条路径均通过 Adreno OpenCL 解码音频；启用 Hexagon HTP 后，长段 LocDiT 单次请求 patch 耗时中位数均值由 `111.11 ms` 降至 `42.33 ms`，短句平均 RTF 降低 **41.5%**（`0.861 → 0.504`），长段平均 RTF 降低 **46.6%**（`0.865 → 0.462`）。
+- **统计口径**：推理 RTF 为核心推理耗时除以实际生成音频时长；首批 PCM 从核心推理开始计时至解码器交付第一批音频为止（本次未测交互式流式点击到播放的延迟）。
+- **转写与温控**：全部 40 条生成音频的离线 SenseVoice 转写字符编辑距离均为 `0`（一致率 `100.00%`）。测试期间 Android 热状态始终为 `0`，机身温度为 `31.7–43.4 °C`（GPU）与 `24.4–37.5 °C`（GPU + NPU；该组完成 3 轮后中断，重启并预热后补完其余 7 轮，未完成请求与预热均未计入统计）。
+- **参考录音边界说明**：v7 在 GPU 路径下可正常处理 100 ms 有效短录音（完整录音输出与 v6 逐字节一致），但 HTP 路径在遇到约 100 ms 超短录音或截断 WAV 时仍可能触发工作进程异常退出，建议使用常规约 5 秒的完整参考录音。
+
+</details>
+
 ## 从源码构建
 
 需要 JDK 21、Android SDK 37（含 NDK、CMake）和 Python 3.12+。
@@ -200,7 +222,7 @@ cd Voicebox/Android
 
 感谢以下开源项目与作者：
 
-- 模型与推理生态：[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)、[Ming-3.0-tts](https://github.com/inclusionAI/Ming-3.0-tts)、[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)、[ggml](https://github.com/ggml-org/ggml)、[Genie-TTS](https://github.com/High-Logic/Genie-TTS)、[RinStel Android](https://github.com/RinStel/Genie-TTS-Android) 与 [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp)。
+- 模型与推理生态：[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)、[Ming-3.0-tts](https://github.com/inclusionAI/Ming-3.0-tts)、[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)、[VoxCPM](https://github.com/OpenBMB/VoxCPM)、[VoxCPM.cpp](https://github.com/bluryar/VoxCPM.cpp)、[ggml](https://github.com/ggml-org/ggml)、[Genie-TTS](https://github.com/High-Logic/Genie-TTS)、[RinStel Android](https://github.com/RinStel/Genie-TTS-Android) 与 [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp)。
 - 界面与组件参考：[Microsoft Fluent UI Android](https://github.com/microsoft/fluentui-android) 与 [NextVol](licenses/NextVol-Apache-2.0.txt)。
 - 演示视频中的洛琪希（Roxy）音色来自 [Shinowing](https://github.com/Shinowing) 的 [Shinowing_AI_model](https://github.com/Shinowing/Shinowing_AI_model)，感谢作者分享模型。
 
