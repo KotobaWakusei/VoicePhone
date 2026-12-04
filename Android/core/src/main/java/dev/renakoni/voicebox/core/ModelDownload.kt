@@ -230,7 +230,7 @@ internal fun downloadPart(part: BridgePart, target: File, checkCancelled: () -> 
 }
 
 private fun downloadFromUrl(url: String, bytes: Long, checkCancelled: () -> Unit, consume: (java.io.InputStream) -> Unit) {
-    val request = Request.Builder().url(url).header("User-Agent", "VoiceBox/${BuildConfig.VERSION_NAME}").build()
+    val request = Request.Builder().url(url).header("User-Agent", "VoiceBag/${BuildConfig.VERSION_NAME}").build()
     val call = downloadClient.newCall(request)
     val headers = CompletableFuture<Response>()
     val hook = GenerationContext.current()?.onCancel {

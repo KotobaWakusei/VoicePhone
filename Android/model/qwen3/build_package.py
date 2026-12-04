@@ -1,4 +1,4 @@
-"""Build the Q4 VoiceBox bridge using the 0.2.0 qwen3-android experiment.
+"""Build the Q4 VoiceBag bridge using the 0.2.0 qwen3-android experiment.
 
 Apply optional-hexagon.patch in a clean qwen3-android source checkout, run its
 tools/build_android_htp.sh and pass the resulting jni/arm64-v8a directory with --accelerated-dir.
@@ -48,8 +48,8 @@ def main():
     parser.add_argument("--accelerated-dir", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--sdk", default=os.environ.get("ANDROID_HOME"), type=Path)
-    parser.add_argument("--release-url", default=f"https://github.com/Renakoni/Voicebox/releases/download/qwen3-runtime-v{VERSION}")
-    parser.add_argument("--models-release-url", default="https://github.com/Renakoni/Voicebox/releases/download/qwen3-models-v1")
+    parser.add_argument("--release-url", default=f"https://github.com/Renakoni/VoiceBag/releases/download/qwen3-runtime-v{VERSION}")
+    parser.add_argument("--models-release-url", default="https://github.com/Renakoni/VoiceBag/releases/download/qwen3-models-v1")
     parser.add_argument("--catalog", type=Path)
     parser.add_argument("--runtime-only", action="store_true", help="Build the bridge without copying the model downloads")
     args = parser.parse_args()

@@ -73,7 +73,7 @@ object GitHubReleases {
             connection.useCaches = false
             connection.requestMethod = method
             connection.instanceFollowRedirects = followRedirects
-            connection.setRequestProperty("User-Agent", "VoiceBox/${BuildConfig.VERSION_NAME}")
+            connection.setRequestProperty("User-Agent", "VoiceBag/${BuildConfig.VERSION_NAME}")
             return read(connection)
         } finally {
             connection.disconnect()
