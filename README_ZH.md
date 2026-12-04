@@ -5,7 +5,7 @@
 <h1 align="center">VoiceBag</h1>
 
 <p align="center">
-  <strong>Android 本地多模型语音工作站</strong> <sub>（原名 Voicebox）</sub><br>
+  <strong>Android 本地多模型语音工作站</strong><br>
   无需云端与显卡，在手机上离线运行开源语音合成与音色克隆模型
 </p>
 
@@ -26,6 +26,7 @@
 
 <p align="center">
   <a href="https://github.com/Renakoni/VoiceBag/releases/latest"><strong>下载 APK</strong></a>
+  · <a href="https://cnb.cool/Renakoni/VoiceBag">CNB 镜像</a>
   · <a href="#支持模型与计划">支持模型</a>
   · <a href="#快速上手">快速上手</a>
   · <a href="#性能与质量">性能与质量</a>
@@ -33,14 +34,19 @@
   · <a href="https://github.com/Renakoni/VoiceBag/issues">反馈问题</a>
 </p>
 
-VoiceBag（原名 **Voicebox**）将多个主流开源语音模型带到 Android 手机上，在一个本地应用中统一提供音色克隆、声音表现控制、流式播放与外部接口调用。只需约 5 秒参考录音和对应原文，就能在手机上克隆音色。
+VoiceBag 将多个主流开源语音模型集成到一个 Android 本地应用中，离线提供音色克隆、声音表现控制、流式播放与本地 HTTP 接口。提供约 5 秒参考录音与对应原文，即可在手机上克隆音色。
 
 > [!NOTE]
 > 本项目对高通骁龙平台做了专门优化，使用骁龙平台以获得更完整的优化体验；至于联发科天玑，我祝他一切顺利——单纯是因为作者没钱买天玑手机，没法做针对性优化。
 
-https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
-
-<sub>▶ 改名前录制的演示（33 秒，有声音）。Roxy 的语音均由小米 14 上的 Voicebox 生成。</sub>
+<p align="center">
+  <img src=".github/assets/screenshots/zh/create.webp" width="195" alt="声音创作页">
+  <img src=".github/assets/screenshots/zh/models.webp" width="195" alt="模型页">
+  <img src=".github/assets/screenshots/zh/voices.webp" width="195" alt="我的音色页">
+  <img src=".github/assets/screenshots/zh/community.webp" width="195" alt="社区音色页">
+  <br>
+  <sub>声音创作 · 模型 · 我的音色 · 社区音色</sub>
+</p>
 
 ## 支持模型与计划
 
@@ -59,32 +65,54 @@ VoiceBag 采用插件化后端架构，各模型的运行库与资源包均在�
 
 ## 核心特性
 
-- **多模型按需扩展**：应用本体与推理后端分离，各模型运行库和资源包可在软件内按需下载、校验或卸载，不让安装包过度膨胀。
-- **全离线与硬件加速**：模型就绪后全程本地运行，无需联网与云端显卡。面向支持 GPU 加速（WebGPU / Vulkan / OpenCL / QNN GPU）的移动设备设计，兼容的高通骁龙机型可进一步启用 NPU 混合加速（QNN / Hexagon HTP）。
-- **零样本克隆与声音控制**：GPT-SoVITS 支持 V2 Pro、V2 Pro Plus、V4 与 V5 Turbo，支持跨语种克隆与社区音色浏览；Ming-TTS 0.5B 内置 93 个官方音色，支持单音频克隆、语速音高音量调节、情感与方言控制、朗读指令及边生成边播放；Qwen3-TTS-0.6B 支持 10 种语言、零样本克隆与无参考直接朗读、流式播放及主/子模型采样参数控制；VoxCPM 1.5 支持中英双语 44.1 kHz 合成、零样本克隆与内置默认音色及流式播放；CosyVoice3-0.5B 支持 9 种语言、零样本克隆、朗读指令与流式播放；OmniVoice 支持 9 种语言、零样本克隆及音色属性、口音与方言指令。
-- **原生 QQ 语音条发送**：生成后可直接发送为 QQ 聊天中的原生可播放语音消息，支持一键对接目标会话。[查看 QQ 发送演示](https://github.com/Renakoni/VoiceBag/blob/main/.github/assets/demo-qq.mp4)
-- **本地 HTTP 服务**：内置轻量 `127.0.0.1` HTTP 接口，方便「阅读」等听书软件、Tasker 或其他客户端调度合成，PC 端也可通过 ADB 端口转发调用。
-- **应用内更新校验**：支持检查 GitHub 最新版本，下载后自动核对文件大小、SHA-256 与包名版本。
+- **多模型按需扩展**：应用本体与推理后端分离，各模型运行库和资源包在软件内按需下载与卸载，并可在 **设置 → 存储管理** 清理占用，避免安装包体积膨胀。
+- **全离线与硬件加速**：模型就绪后全程本地推理，无需云端服务与桌面显卡。支持 WebGPU、Vulkan、OpenCL 与 QNN GPU 加速，兼容的高通骁龙机型可进一步启用 Qualcomm QNN 或 Hexagon HTP 异构加速。
+- **官方音色、克隆与本地权重**：支持直接选用官方音色、一键导入社区角色，或使用短参考录音进行零样本与跨语种克隆；按模型支持情感、方言、朗读指令与流式播放，并可在手机本地导入转换 `.ckpt`、`.pth` 与 `.safetensors` 权重。
+- **原生 QQ 语音条发送**：生成后可直接发送为 QQ 聊天中的原生可播放语音消息，而非普通音频附件。[查看 QQ 发送演示](https://github.com/Renakoni/VoiceBag/blob/main/.github/assets/demo-qq.mp4)
+- **本地 HTTP 服务**：内置轻量 `127.0.0.1` 接口，方便「阅读」等听书软件、Tasker 或其他客户端调度合成，电脑端也可经 ADB 端口转发调用。
+
+## 演示
+
+https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
+
+<sub>▶ 33 秒有声演示。视频里的 Roxy 语音均由小米 14 上的 VoiceBag 本地生成。</sub>
 
 ## 快速上手
 
-下载 [最新稳定版 APK](https://github.com/Renakoni/VoiceBag/releases/latest)，需 Android 11 及以上的 ARM64 设备。Qwen3-TTS-0.6B 需 Android 12+，且 GPU 支持 Vulkan 1.2 和 16 位存储缓冲区。VoxCPM 1.5 需 Android 12+。
+从 [GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) 或 [CNB 镜像](https://cnb.cool/Renakoni/VoiceBag/-/releases) 下载 **VoiceBag 1.2.5**，需要 Android 11 及以上 ARM64 设备。VoxCPM 1.5、CosyVoice3-0.5B 与 OmniVoice 需要 Android 12 及以上，其中 OmniVoice 需高通骁龙 QNN GPU。
 
-CosyVoice3-0.5B 和 OmniVoice 可在 [1.3.0 预发布版](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) 中使用，均需 Android 12+。OmniVoice 还需要高通骁龙 QNN GPU。
+CosyVoice3-0.5B、OmniVoice 以及应用内指南、存储管理与 CNB 镜像源目前包含在 [1.3.0 预发布版](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) 中。
 
 > [!WARNING]
-> 1.2.0 及以上版本不支持从 1.2.0 之前的旧版本覆盖安装。如仍在使用 1.2.0 之前的旧版，请先卸载再安装。使用 Voicebox 1.2.0–1.2.5 时，请在浏览器下载 VoiceBag APK 后覆盖安装，以保留本地模型和音色。
+> 1.2.0 及以上版本不支持从 1.2.0 之前的旧版本覆盖安装。如仍在使用 1.2.0 之前的旧版，请先卸载再安装。从 1.2.0–1.2.5 升级时，请在浏览器下载新版 APK 后覆盖安装，以保留本地模型和音色。
 
-1. **安装模型**：进入模型页，按需安装 **GPT-SoVITS**、**Ming-TTS 0.5B**、**Qwen3-TTS-0.6B**、**VoxCPM 1.5**、**CosyVoice3-0.5B** 或 **OmniVoice**。
-2. **准备音色**：进入音色页，选用官方音色、进入社区浏览并导入音色（需先安装 GPT-SoVITS 通用资源），或录制、导入参考音频并填写原文来克隆音色；使用 GPT-SoVITS 时可直接导入本地 `.ckpt` 与 `.pth` 权重，使用 Qwen3-TTS-0.6B 时可直接导入 `.safetensors` 与 `config.json` 权重。
-3. **生成与输出**：进入创作页，选好音色与参数，输入文字即可生成。完成后可试听、保存、分享或发送为 QQ 语音。
+### 首次语音合成
+
+下面以 **Qwen3-TTS-0.6B** 为例完成首次语音合成。该模型支持 Android 11 及以上系统与 10 种语言，无需准备参考录音即可直接发声。
+
+1. 安装并打开 **VoiceBag**，切换到底部 **模型** 页，展开 **Qwen3-TTS-0.6B**，安装推理桥接与 **音频编解码器**。
+2. 切换到底部 **音色** 页，在 **官方音色** 列表中下载 **Qwen3-TTS-0.6B**，下载完成后点击选中。
+3. 切换到底部 **创作** 页，按需选择输出语言，输入文本或点击 **示例**，选择 **整段** 或 **流式**，点击 **生成语音**。
+4. 音频出现在 **最近生成** 后点击播放即可试听，并支持保存、分享或发送为 QQ 语音。
+
+各模型的上手步骤、参考音频规则与参数说明都在应用内提供：在 **模型** 页点击卡片上的书本图标可看 **模型说明**，在 **创作 → 高级设置** 点击问号图标可看 **参数说明**。
+
+### 其他用法
+
+- **用参考音频克隆音色**：在 **模型** 页安装目标模型所需组件，点击 **音色** 页的 **克隆音色**，选定模型、填写名称并添加 3 到 10 秒人声录音与原文，保存后即可在 **创作** 页使用。不同模型的输入要求见对应 **模型说明**。
+- **导入本地训练权重**：支持 **GPT-SoVITS** 与 **Qwen3-TTS-0.6B**。点击 **音色** 页的 **导入音色**，选定模型家族后按提示导入 `.ckpt` / `.pth` 或 `config.json` / `.safetensors`，在本地完成转换即可使用。
+- **一键导入社区音色**：在 **模型** 页安装 GPT-SoVITS 推理桥接与 **V 2/4/5 通用资源** 后，点击 **音色** 页右上角商店图标进入 **社区音色**，即可筛选并一键导入。
+
+### 中国大陆下载
+
+中国大陆用户可直接从 [CNB Releases](https://cnb.cool/Renakoni/VoiceBag/-/releases) 下载安装包，应用内模型与音色资源均已接入国内镜像，直连即可。
 
 <details>
 <summary><strong>发 QQ 语音条前的一次性设置</strong></summary>
 
 1. 在系统「开发者选项」里打开「无线调试」。
-2. 在 VoiceBag 的「发送 QQ 语音」页点「连接」，按提示输入系统给出的六位配对码。配对一次即可。
-3. 之后点「选择联系人并发送」，在 QQ 里打开目标会话，VoiceBag 会自动完成录制占位、替换和发送。过程中请不要操作 QQ。
+2. 在 VoiceBag 的 **发送 QQ 语音** 页点击 **连接**，按提示输入系统给出的六位配对码并点击 **配对并连接**。配对一次即可。
+3. 之后点击 **选择联系人并发送**，在 QQ 里打开目标会话，VoiceBag 会自动完成录制占位、替换和发送。过程中请不要操作 QQ。
 
 单条语音需短于 60 秒。
 
@@ -145,7 +173,7 @@ CosyVoice3-0.5B 和 OmniVoice 可在 [1.3.0 预发布版](https://github.com/Ren
 | V4（4 步） | — | — | — | 100.00% / 100.00% | 100.00% / 99.21% |
 | V5 Turbo | 1.4489% | 0.6537% | 99.25% | 99.72% | 99.62% |
 
-- **V4（4 步）说明**：在 Voicebox 1.2.4 与 GPT-SoVITS 运行库 v10（定制 ONNX Runtime）下使用官方 V4 权重实测，输出 48 kHz 单声道 16-bit PCM WAV（GPU / GPU + NPU 音频时长：短句 `3.904 ± 0.222` 秒 / `4.104 ± 0.222` 秒，长段 `22.676 ± 1.115` 秒 / `22.320 ± 0.873` 秒）。GPU + NPU 路径每个声学块执行 3 次 Hexagon HTP 与 1 次 WebGPU，短句 RTF 降低 **36.4%**（`1.992 → 1.267`），长段 RTF 降低 **49.1%**（`1.822 → 0.927`，快于实时播放）。全部 40 份正式音频满幅削波点为 `0`，请求起始机身温度 `32.9–44.0 °C`（峰值 `44.6 °C`），Android 热状态全程为 `0`。
+- **V4（4 步）说明**：在 VoiceBag 1.2.4 与 GPT-SoVITS 运行库 v10（定制 ONNX Runtime）下使用官方 V4 权重实测，输出 48 kHz 单声道 16-bit PCM WAV（GPU / GPU + NPU 音频时长：短句 `3.904 ± 0.222` 秒 / `4.104 ± 0.222` 秒，长段 `22.676 ± 1.115` 秒 / `22.320 ± 0.873` 秒）。GPU + NPU 路径每个声学块执行 3 次 Hexagon HTP 与 1 次 WebGPU，短句 RTF 降低 **36.4%**（`1.992 → 1.267`），长段 RTF 降低 **49.1%**（`1.822 → 0.927`，快于实时播放）。全部 40 份正式音频满幅削波点为 `0`，请求起始机身温度 `32.9–44.0 °C`（峰值 `44.6 °C`），Android 热状态全程为 `0`。
 - **RMS 相对误差**：`RMS(手机波形 − 官方波形) ÷ RMS(官方波形) × 100%`，越低表示计算结果越接近官方 FP32。
 - 架构分析与异构调度方案详见[实现方案与优化](docs/METHODS.md)。
 
@@ -173,7 +201,7 @@ CosyVoice3-0.5B 和 OmniVoice 可在 [1.3.0 预发布版](https://github.com/Ren
 <details>
 <summary><strong>Qwen3-TTS-0.6B 详细基准</strong></summary>
 
-使用 Voicebox 1.2.3 正式版、正式千问 v6 桥接与官方 `Qwen3-TTS-0.6B-Base Q4_K_M` 权重，在前台亮屏状态下使用同一份 4.325 秒中文参考录音进行 ICL 音色克隆（`seed 42`，启用采样），输出 24 kHz 单声道 float32 WAV。
+使用 VoiceBag 1.2.3 正式版、正式千问 v6 桥接与官方 `Qwen3-TTS-0.6B-Base Q4_K_M` 权重，在前台亮屏状态下使用同一份 4.325 秒中文参考录音进行 ICL 音色克隆（`seed 42`，启用采样），输出 24 kHz 单声道 float32 WAV。
 
 | 执行路径 | 文本 | 音频时长（秒） | 请求总耗时（秒） | 核心推理耗时（秒） | 首段 PCM（秒） | 推理 RTF | 转写一致率 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -192,7 +220,7 @@ CosyVoice3-0.5B 和 OmniVoice 可在 [1.3.0 预发布版](https://github.com/Ren
 <details>
 <summary><strong>VoxCPM 1.5 详细基准</strong></summary>
 
-使用 Voicebox 1.2.4 集成测试版、VoxCPM 1.5 v7 桥接与官方 `Q8_0` 权重（4 个 CPU 线程、CFG `2.0`、`10` 采样步、种子 `12345`），在前台整句合成模式下使用同一份 4.325 秒中文参考录音及原文克隆音色，输出 44.1 kHz 单声道 16-bit PCM WAV。
+使用 VoiceBag 1.2.4 集成测试版、VoxCPM 1.5 v7 桥接与官方 `Q8_0` 权重（4 个 CPU 线程、CFG `2.0`、`10` 采样步、种子 `12345`），在前台整句合成模式下使用同一份 4.325 秒中文参考录音及原文克隆音色，输出 44.1 kHz 单声道 16-bit PCM WAV。
 
 | 执行路径 | 文本 | 音频时长（秒） | 请求总耗时（秒） | 核心推理耗时（秒） | 首批 PCM（秒） | 推理 RTF | 转写一致率 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -211,7 +239,7 @@ CosyVoice3-0.5B 和 OmniVoice 可在 [1.3.0 预发布版](https://github.com/Ren
 <details>
 <summary><strong>CosyVoice3-0.5B 详细基准</strong></summary>
 
-使用 Voicebox 1.2.6（版本号 18）、CosyVoice3 v7 桥接与发布的 `0.5B Q4` 权重（种子 `1986`、Top-K `25`、Top-P `0.8`、语速 `1.0`），在前台亮屏预热后使用同一份 4.325 秒中文参考录音与原文做整句音色克隆，输出 24 kHz 单声道 float32 WAV。
+使用 VoiceBag 1.2.6（版本号 18）、CosyVoice3 v7 桥接与发布的 `0.5B Q4` 权重（种子 `1986`、Top-K `25`、Top-P `0.8`、语速 `1.0`），在前台亮屏预热后使用同一份 4.325 秒中文参考录音与原文做整句音色克隆，输出 24 kHz 单声道 float32 WAV。
 
 | 执行路径 | 文本 | 音频时长（秒） | 请求总耗时（秒） | 核心推理耗时（秒） | 首批 PCM（秒） | 推理 RTF | 转写一致率 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -229,7 +257,7 @@ CosyVoice3-0.5B 和 OmniVoice 可在 [1.3.0 预发布版](https://github.com/Ren
 <details>
 <summary><strong>OmniVoice 详细基准</strong></summary>
 
-使用 Voicebox 1.2.6（`faa7c0f`）、OmniVoice v6 桥接、官方 `FP16` 权重及克隆编码器 v1、公共 QNN/ORT v1（`32` 步、语速 `1.0×`、引导系数 `2.0`、位置温度 `5.0`、种子 `42`、开启后处理、自动时长），经本地 API 使用同一份 4.325 秒中文参考录音与原文进行零样本克隆，输出 24 kHz 单声道 16-bit PCM WAV。
+使用 VoiceBag 1.2.6（`faa7c0f`）、OmniVoice v6 桥接、官方 `FP16` 权重及克隆编码器 v1、公共 QNN/ORT v1（`32` 步、语速 `1.0×`、引导系数 `2.0`、位置温度 `5.0`、种子 `42`、开启后处理、自动时长），经本地 API 使用同一份 4.325 秒中文参考录音与原文进行零样本克隆，输出 24 kHz 单声道 16-bit PCM WAV。
 
 | 执行路径 | 文本 | 音频时长（秒） | 请求耗时（秒） | 推理耗时（秒） | 推理 RTF | 转写一致率 |
 |---|---|---:|---:|---:|---:|---:|

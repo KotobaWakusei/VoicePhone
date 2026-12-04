@@ -5,7 +5,7 @@
 <h1 align="center">VoiceBag</h1>
 
 <p align="center">
-  <strong>Android 向けローカル・マルチモデル音声ワークステーション</strong> <sub>（旧称 Voicebox）</sub><br>
+  <strong>Android 向けローカル・マルチモデル音声ワークステーション</strong><br>
   クラウドも外部 GPU も不要。複数のオープンソース音声合成・声質クローンモデルをスマホ単体でオフライン実行
 </p>
 
@@ -26,6 +26,7 @@
 
 <p align="center">
   <a href="https://github.com/Renakoni/VoiceBag/releases/latest"><strong>APK をダウンロード</strong></a>
+  · <a href="https://cnb.cool/Renakoni/VoiceBag">CNB ミラー</a>
   · <a href="#対応モデルとロードマップ">対応モデル</a>
   · <a href="#使い方">使い方</a>
   · <a href="#性能と品質">性能と品質</a>
@@ -33,14 +34,19 @@
   · <a href="https://github.com/Renakoni/VoiceBag/issues">不具合報告</a>
 </p>
 
-VoiceBag（旧称 **Voicebox**）は、主要なオープンソース TTS・声質クローンモデルを Android 端末上に集約し、ひとつのオフラインアプリで声のクローン、表現コントロール、ストリーミング再生、外部 API 連携まで完結させる音声ワークステーションです。約 5 秒の参照音声とその書き起こしがあれば、手元のスマホだけで声を再現できます。
+VoiceBag は、複数のオープンソース音声合成・声質クローンモデルをひとつのオフラインアプリにまとめた Android 向け音声ワークステーションです。表現コントロール、ストリーミング再生、ローカル HTTP API 連携まで端末単体で完結し、約 5 秒の参照音声と書き起こしから声質をクローンできます。
 
 > [!NOTE]
-> 本プロジェクトは Qualcomm Snapdragon 向けに特化して最適化しています。本来のパフォーマンスを引き出すなら Snapdragon 端末がおすすめです。MediaTek Dimensity については……ご武運をお祈りします（単純に作者に Dimensity 端末を買うお金がなく、個別最適化できないだけです）。
+> 本プロジェクトは Qualcomm Snapdragon 向けに特化して最適化しています。本来のパフォーマンスを引き出すなら Snapdragon 端末がおすすめです。MediaTek Dimensity については……ご武運をお祈りします。単純に作者に Dimensity 端末を買うお金がなく、個別最適化できないだけです。
 
-https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
-
-<sub>▶ 改名前に収録したデモ（33 秒、音声あり・中国語字幕）。ロキシーのセリフはすべて Xiaomi 14 上の Voicebox で生成しました。</sub>
+<p align="center">
+  <img src=".github/assets/screenshots/en/create.webp" width="195" alt="音声作成画面">
+  <img src=".github/assets/screenshots/en/models.webp" width="195" alt="モデル画面">
+  <img src=".github/assets/screenshots/en/voices.webp" width="195" alt="ボイス画面">
+  <img src=".github/assets/screenshots/en/community.webp" width="195" alt="コミュニティボイス画面">
+  <br>
+  <sub>Create speech · Models · My voices · Community voices</sub>
+</p>
 
 ## 対応モデルとロードマップ
 
@@ -59,31 +65,53 @@ VoiceBag はプラグイン式の推論バックエンド設計を採用して�
 
 ## 主な機能
 
-- **マルチモデルのオンデマンド拡張**：アプリ本体と推論バックエンドを分離し、必要なモデルのランタイムとデータだけをアプリ内で導入・検証・削除できるため、APK の肥大化を防げます。
-- **完全オフライン・ハードウェア加速**：モデルの準備後はネット接続もクラウド GPU も不要で、すべて端末内で完結します。GPU 加速（WebGPU / Vulkan / OpenCL / QNN GPU）対応のモバイル端末を前提に設計しており、対応する Snapdragon 端末では Qualcomm QNN / Hexagon HTP による NPU ハイブリッド加速も利用できます。
-- **ゼロショットクローンと多彩な表現制御**：GPT-SoVITS では V2 Pro / V2 Pro Plus / V4 / V5 Turbo、クロスリンガル合成、コミュニティボイスの閲覧・導入に対応。Ming-TTS 0.5B では 93 種類の公式ボイスに加え、1 本の参照音声からのクローン、話速・音高・音量の調整、感情・方言の指定、自然言語による読み上げ指示、生成しながらのストリーミング再生が可能です。Qwen3-TTS-0.6B では 10 言語対応、ゼロショットクローンと参照なし直接読み上げ、ストリーミング再生、Talker / Subtalker サンプリング設定に対応しています。VoxCPM 1.5 は中国語・英語の 44.1 kHz 合成、ゼロショットクローンと内蔵デフォルトボイス、ストリーミング再生に対応し、CosyVoice3-0.5B は 9 言語対応、ゼロショットクローン、読み上げ指示、ストリーミング再生を、OmniVoice は 9 言語対応、ゼロショットクローン、声質属性・アクセント・方言指示を備えています。
+- **マルチモデルのオンデマンド拡張**：アプリ本体と推論バックエンドを分離し、必要なモデルのランタイムとリソースだけをアプリ内で導入・削除でき、**Settings → Storage management** から容量も整理できます。
+- **完全オフライン・ハードウェア加速**：モデルの準備後はネット接続もクラウド GPU も不要です。WebGPU・Vulkan・OpenCL・QNN GPU 加速に対応し、互換性のある Snapdragon 端末では Qualcomm QNN / Hexagon HTP による NPU ハイブリッド加速も利用できます。
+- **公式ボイス・クローン・ローカル重み**：公式ボイスやワンタップのコミュニティボイスを利用できるほか、短い録音からのゼロショット・クロスリンガル合成に対応します。モデル別の感情・方言・読み上げ指示・ストリーミング再生に加え、`.ckpt`・`.pth`・`.safetensors` 重みの端末内変換も備えています。
 - **QQ ネイティブボイスメッセージ送信**：生成した音声を添付ファイルではなく、タップしてそのまま再生できる QQ の正規ボイスメッセージとして送信できます。[QQ 送信デモを見る](https://github.com/Renakoni/VoiceBag/blob/main/.github/assets/demo-qq.mp4)
-- **ローカル HTTP API**：軽量な `127.0.0.1` HTTP サーバーを内蔵。朗読アプリや Tasker などの外部クライアントから呼び出せるほか、ADB ポート転送を使えば PC からも利用できます。
-- **アプリ内アップデート検証**：GitHub の最新リリースをアプリ内から確認でき、ダウンロード後はファイルサイズ・SHA-256・パッケージ名とバージョンを自動で検証します。
+- **ローカル HTTP API**：軽量な `127.0.0.1` サーバーを内蔵。朗読アプリや Tasker から呼び出せるほか、ADB ポート転送を使えば PC からも利用できます。
+
+## デモ
+
+https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
+
+<sub>▶ 33 秒のデモ動画。音声あり・中国語字幕付きで、ロキシーのセリフはすべて Xiaomi 14 上の VoiceBag で生成しています。</sub>
 
 ## 使い方
 
-[最新の安定版 APK](https://github.com/Renakoni/VoiceBag/releases/latest) は Android 11 以降の ARM64 端末向けです。Qwen3-TTS-0.6B には Android 12 以降と Vulkan 1.2 / 16-bit ストレージバッファ対応 GPU が必要です。VoxCPM 1.5 には Android 12 以降が必要です。
+[GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) または [CNB ミラー](https://cnb.cool/Renakoni/VoiceBag/-/releases) から **VoiceBag 1.2.5** をダウンロードします。Android 11 以降の ARM64 端末が必要です。VoxCPM 1.5・CosyVoice3-0.5B・OmniVoice には Android 12 以降が必要で、OmniVoice には Snapdragon QNN GPU も必要です。
 
-CosyVoice3-0.5B と OmniVoice は [1.3.0 プレリリース](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) で利用できます。どちらも Android 12 以降が必要で、OmniVoice には Snapdragon QNN GPU も必要です。
+CosyVoice3-0.5B・OmniVoice およびアプリ内ガイド、ストレージ管理、アプリ内 CNB ミラーは現在 [1.3.0 プレリリース](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) に含まれています。現在のアプリ画面は英語と中国語表示に対応しているため、以下の画面名・ボタン名は英語 UI 基準で記載しています。
 
 > [!WARNING]
-> 1.2.0 以降のバージョンは、1.2.0 より前の旧バージョンへの上書きインストールができません。旧バージョンをお使いの場合は、一度アンインストールしてから導入してください。Voicebox 1.2.0–1.2.5 をお使いの場合は、ブラウザーで VoiceBag の APK をダウンロードして上書きインストールすると、ローカルのモデルとボイスを保持できます。
+> 1.2.0 以降のバージョンは、1.2.0 より前の旧バージョンへの上書きインストールができません。旧バージョンをお使いの場合は、一度アンインストールしてから導入してください。1.2.0–1.2.5 から更新する場合は、ブラウザーで最新の APK をダウンロードして上書きインストールすると、ローカルのモデルとボイスを保持できます。
 
-1. **モデルを導入**：アプリ内の **Models** 画面から、使いたい **GPT-SoVITS**・**Ming-TTS 0.5B**・**Qwen3-TTS-0.6B**・**VoxCPM 1.5**・**CosyVoice3-0.5B**・**OmniVoice** をインストールします。
-2. **ボイスを準備**：**Voices** 画面で公式ボイスを選ぶか、コミュニティボイスを閲覧・導入し（GPT-SoVITS 共通リソースの導入後に利用可能）、あるいは参照音声の録音・読み込みと原稿テキストの入力で声をクローンします。GPT-SoVITS では `.ckpt`・`.pth` 重みを、Qwen3-TTS-0.6B では `.safetensors` と `config.json` を直接インポートできます。
-3. **音声を生成・出力**：**Create** 画面でボイスと各種設定を選び、テキストを入力して生成します。完成した音声は再生、保存、共有、QQ への送信が可能です。
+### 最初の音声合成まで
+
+以下では **Qwen3-TTS-0.6B** を例に、最初の音声合成までの手順を示します。Android 11 以降で動作し、日本語を含む 10 言語に対応しており、参照音声なしで直接発声できます。
+
+1. **VoiceBag** をインストールして開き、下部タブの **Models** から **Qwen3-TTS-0.6B** を展開し、推論ブリッジと **Audio codec** をインストールします。
+2. 下部タブの **Voices** を開き、**Official** 一覧にある **Qwen3-TTS-0.6B** をダウンロードして選択します。
+3. 下部タブの **Create** を開き、必要に応じて出力言語を選びます。テキストを入力するか **Sample** をタップし、**Full audio** または **Stream** を選んで **Generate speech** を押します。
+4. **Latest audio** に音声が表示されたら再生して確認できます。保存・共有・QQ への送信もそのまま行えます。
+
+各モデルの導入手順、参照音声の入力ルール、合成パラメーターの説明はアプリ内から確認できます。**Models** の各カードにある本アイコンから **Model guide** を、**Create → Advanced settings** のヘルプアイコンから **Parameter guide** を開けます。
+
+### そのほかの使い方
+
+- **参照音声から声をクローンする**：**Models** で対象モデルのコンポーネントを入れ、**Voices** の **Clone voice** からモデルと名前を指定し、3〜10 秒のクリアな録音と書き起こしを追加して保存すると **Create** で使えます。入力ルールは各 **Model guide** を確認してください。
+- **ローカルの重みをインポートする**：**GPT-SoVITS** と **Qwen3-TTS-0.6B** に対応しています。**Voices** の **Import voice** でモデル種別を選び、案内に従って `.ckpt` / `.pth` または `config.json` / `.safetensors` を指定すると端末内で変換されます。
+- **コミュニティボイスを導入する**：**Models** で GPT-SoVITS の推論ブリッジと **V 2/4/5 shared resources** を入れたあと、**Voices** 右上のストアアイコンから **Community voices** を開いてワンタップで導入できます。
+
+### 中国本土からのダウンロード
+
+中国本土からは [CNB Releases](https://cnb.cool/Renakoni/VoiceBag/-/releases) から APK を直接取得でき、アプリ内のモデルやボイスデータも中国本土向けミラー経由でダウンロードされます。
 
 <details>
 <summary><strong>QQ にボイスメッセージを送るための初回設定</strong></summary>
 
 1. Android の開発者向けオプションで「ワイヤレス デバッグ」をオンにします。
-2. VoiceBag の **Send to QQ** 画面で **Connect** をタップし、Android に表示された 6 桁のペア設定コードを入力します（ペア設定は初回のみ）。
+2. VoiceBag の **Send to QQ** 画面で **Connect** をタップし、Android に表示された 6 桁のペア設定コードを入力して **Pair and connect** を押します。ペア設定は初回のみ必要です。
 3. **Choose contact and send** をタップし、QQ で送信先のチャットを開きます。VoiceBag が仮録音・音声差し替え・送信までを自動で行います。完了するまで QQ の操作は控えてください。
 
 1 件あたりの音声は 60 秒未満にしてください。
@@ -145,7 +173,7 @@ CosyVoice3-0.5B と OmniVoice は [1.3.0 プレリリース](https://github.com/
 | V4（4 ステップ） | — | — | — | 100.00% / 100.00% | 100.00% / 99.21% |
 | V5 Turbo | 1.4489% | 0.6537% | 99.25% | 99.72% | 99.62% |
 
-- **V4（4 ステップ）補足**：Voicebox 1.2.4 と GPT-SoVITS ランタイム v10（カスタム ONNX Runtime）・公式 V4 重みで計測し、48 kHz・モノラル・16-bit PCM WAV で出力しました（GPU / GPU + NPU の音声長：短文 `3.904 ± 0.222` 秒 / `4.104 ± 0.222` 秒、長文 `22.676 ± 1.115` 秒 / `22.320 ± 0.873` 秒）。GPU + NPU パスでは各音響チャンクで Hexagon HTP を 3 ステップ・WebGPU を 1 ステップ実行し、短文 RTF を **36.4%**（`1.992 → 1.267`）、長文 RTF を **49.1%**（`1.822 → 0.927`、リアルタイム超え）短縮しました。全 40 件の正式サンプルでクリッピングは `0` 件、リクエスト開始時の端末温度は `32.9–44.0 °C`（ピーク `44.6 °C`）、Android サーマル状態は終始 `0` でした。
+- **V4（4 ステップ）補足**：VoiceBag 1.2.4 と GPT-SoVITS ランタイム v10（カスタム ONNX Runtime）・公式 V4 重みで計測し、48 kHz・モノラル・16-bit PCM WAV で出力しました（GPU / GPU + NPU の音声長：短文 `3.904 ± 0.222` 秒 / `4.104 ± 0.222` 秒、長文 `22.676 ± 1.115` 秒 / `22.320 ± 0.873` 秒）。GPU + NPU パスでは各音響チャンクで Hexagon HTP を 3 ステップ・WebGPU を 1 ステップ実行し、短文 RTF を **36.4%**（`1.992 → 1.267`）、長文 RTF を **49.1%**（`1.822 → 0.927`、リアルタイム超え）短縮しました。全 40 件の正式サンプルでクリッピングは `0` 件、リクエスト開始時の端末温度は `32.9–44.0 °C`（ピーク `44.6 °C`）、Android サーマル状態は終始 `0` でした。
 - **相対 RMS 誤差**：`RMS(スマホ波形 − 公式波形) ÷ RMS(公式波形) × 100%`。値が小さいほど公式 FP32 に近い出力です。
 - モデルの計算特性やスケジューリングの詳細は[実装と最適化](docs/METHODS_JA.md)を参照してください。
 
@@ -173,7 +201,7 @@ CosyVoice3-0.5B と OmniVoice は [1.3.0 プレリリース](https://github.com/
 <details>
 <summary><strong>Qwen3-TTS-0.6B 詳細ベンチマーク</strong></summary>
 
-Voicebox 1.2.3 正式版・公式 Qwen3 ランタイム v6・公式 `Qwen3-TTS-0.6B-Base Q4_K_M` 重みを使用し、フォアグラウンド・画面点灯状態で共通の中国語参照音声（4.325 秒）による ICL 声質クローン（`seed 42`・サンプリング有効）を実施し、24 kHz・モノラル・float32 WAV で出力しました。
+VoiceBag 1.2.3 正式版・公式 Qwen3 ランタイム v6・公式 `Qwen3-TTS-0.6B-Base Q4_K_M` 重みを使用し、フォアグラウンド・画面点灯状態で共通の中国語参照音声（4.325 秒）による ICL 声質クローン（`seed 42`・サンプリング有効）を実施し、24 kHz・モノラル・float32 WAV で出力しました。
 
 | 実行パス | テキスト | 音声長（秒） | リクエスト総時間（秒） | コア推論時間（秒） | 初回 PCM（秒） | 推論 RTF | ASR 一致率 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -192,7 +220,7 @@ Voicebox 1.2.3 正式版・公式 Qwen3 ランタイム v6・公式 `Qwen3-TTS-0
 <details>
 <summary><strong>VoxCPM 1.5 詳細ベンチマーク</strong></summary>
 
-Voicebox 1.2.4 統合テスト版・VoxCPM 1.5 ランタイム v7・公式 `Q8_0` 重み（CPU 4 スレッド、CFG `2.0`、サンプリングステップ `10`、`seed 12345`）を使用し、フォアグラウンドでの全文合成モードにて共通の中国語参照音声（4.325 秒）と原稿から声質クローンを実施し、44.1 kHz・モノラル・16-bit PCM WAV で出力しました。
+VoiceBag 1.2.4 統合テスト版・VoxCPM 1.5 ランタイム v7・公式 `Q8_0` 重み（CPU 4 スレッド、CFG `2.0`、サンプリングステップ `10`、`seed 12345`）を使用し、フォアグラウンドでの全文合成モードにて共通の中国語参照音声（4.325 秒）と原稿から声質クローンを実施し、44.1 kHz・モノラル・16-bit PCM WAV で出力しました。
 
 | 実行パス | テキスト | 音声長（秒） | リクエスト総時間（秒） | コア推論時間（秒） | 初回 PCM（秒） | 推論 RTF | ASR 一致率 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -211,7 +239,7 @@ Voicebox 1.2.4 統合テスト版・VoxCPM 1.5 ランタイム v7・公式 `Q8_0
 <details>
 <summary><strong>CosyVoice3-0.5B 詳細ベンチマーク</strong></summary>
 
-Voicebox 1.2.6（バージョンコード 18）・CosyVoice3 ランタイム v7・公開 `0.5B Q4` 重み（`seed 1986`、Top-K `25`、Top-P `0.8`、話速 `1.0`）を使用し、フォアグラウンド・画面点灯状態でウォームアップ後、共通の中国語参照音声（4.325 秒）と原稿から全文声質クローンを実施し、24 kHz・モノラル・float32 WAV で出力しました。
+VoiceBag 1.2.6（バージョンコード 18）・CosyVoice3 ランタイム v7・公開 `0.5B Q4` 重み（`seed 1986`、Top-K `25`、Top-P `0.8`、話速 `1.0`）を使用し、フォアグラウンド・画面点灯状態でウォームアップ後、共通の中国語参照音声（4.325 秒）と原稿から全文声質クローンを実施し、24 kHz・モノラル・float32 WAV で出力しました。
 
 | 実行パス | テキスト | 音声長（秒） | リクエスト総時間（秒） | コア推論時間（秒） | 初回 PCM（秒） | 推論 RTF | ASR 一致率 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -229,7 +257,7 @@ Voicebox 1.2.6（バージョンコード 18）・CosyVoice3 ランタイム v7�
 <details>
 <summary><strong>OmniVoice 詳細ベンチマーク</strong></summary>
 
-Voicebox 1.2.6（`faa7c0f`）・OmniVoice ランタイム v6・公式 `FP16` 重みおよびクローンエンコーダ v1・共通 QNN/ORT v1（`32` ステップ、話速 `1.0×`、ガイダンス係数 `2.0`、位置温度 `5.0`、`seed 42`、後処理オン、自動長さ）を使用し、ローカル API 経由で共通の中国語参照音声（4.325 秒）と原稿によるゼロショットクローンを実施し、24 kHz・モノラル・16-bit PCM WAV で出力しました。
+VoiceBag 1.2.6（`faa7c0f`）・OmniVoice ランタイム v6・公式 `FP16` 重みおよびクローンエンコーダ v1・共通 QNN/ORT v1（`32` ステップ、話速 `1.0×`、ガイダンス係数 `2.0`、位置温度 `5.0`、`seed 42`、後処理オン、自動長さ）を使用し、ローカル API 経由で共通の中国語参照音声（4.325 秒）と原稿によるゼロショットクローンを実施し、24 kHz・モノラル・16-bit PCM WAV で出力しました。
 
 | 実行パス | テキスト | 音声長（秒） | リクエスト時間（秒） | 推論時間（秒） | 推論 RTF | ASR 一致率 |
 |---|---|---:|---:|---:|---:|---:|

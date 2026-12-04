@@ -5,7 +5,7 @@
 <h1 align="center">VoiceBag</h1>
 
 <p align="center">
-  <strong>On-device multi-model speech workstation for Android</strong> <sub>(formerly Voicebox)</sub><br>
+  <strong>On-device multi-model speech workstation for Android</strong><br>
   Run open-source TTS and voice cloning models offline on your phone, with no cloud or desktop GPU required
 </p>
 
@@ -26,6 +26,7 @@
 
 <p align="center">
   <a href="https://github.com/Renakoni/VoiceBag/releases/latest"><strong>Download APK</strong></a>
+  · <a href="https://cnb.cool/Renakoni/VoiceBag">CNB Mirror</a>
   · <a href="#models-and-roadmap">Models</a>
   · <a href="#getting-started">Getting Started</a>
   · <a href="#performance-and-quality">Performance</a>
@@ -33,14 +34,19 @@
   · <a href="https://github.com/Renakoni/VoiceBag/issues">Issues</a>
 </p>
 
-VoiceBag (formerly **Voicebox**) brings multiple open-source speech models to Android in one offline app, combining voice cloning, delivery controls, streaming playback, and a local API. Clone a voice with roughly 5 seconds of reference audio and its transcript.
+VoiceBag integrates multiple open-source speech models into one offline Android app, providing voice cloning, delivery controls, streaming playback, and a local HTTP API. Clone a voice on device with roughly 5 seconds of reference audio and its transcript.
 
 > [!NOTE]
 > VoiceBag is specifically tuned for Qualcomm Snapdragon chips; use a Snapdragon device for the full experience. As for MediaTek Dimensity—godspeed. I simply can't afford a Dimensity phone to optimize for it.
 
-https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
-
-<sub>▶ Demo recorded before the rename (33 seconds, with sound and Chinese captions). Every Roxy line was generated on a Xiaomi 14 running Voicebox.</sub>
+<p align="center">
+  <img src=".github/assets/screenshots/en/create.webp" width="195" alt="Create speech screen">
+  <img src=".github/assets/screenshots/en/models.webp" width="195" alt="Models screen">
+  <img src=".github/assets/screenshots/en/voices.webp" width="195" alt="My voices screen">
+  <img src=".github/assets/screenshots/en/community.webp" width="195" alt="Community voices screen">
+  <br>
+  <sub>Create speech · Models · My voices · Community voices</sub>
+</p>
 
 ## Models and Roadmap
 
@@ -59,31 +65,53 @@ VoiceBag uses a modular backend architecture. Each model runtime and resource pa
 
 ## Features
 
-- **On-demand model packs**: The app and inference backends are decoupled. Download, verify, or uninstall individual model runtimes and packs on demand inside the app without bloating the APK.
-- **Offline inference with hardware acceleration**: Everything runs locally once models are ready, with no network calls or cloud GPUs. Built for GPU-accelerated mobile devices (WebGPU / Vulkan / OpenCL / QNN GPU), with additional Qualcomm NPU hybrid acceleration (QNN / Hexagon HTP) on compatible Snapdragon phones.
-- **Zero-shot cloning and expressive controls**: GPT-SoVITS supports V2 Pro, V2 Pro Plus, V4, and V5 Turbo, cross-lingual voice transfer, and community voice browsing; Ming-TTS 0.5B includes 93 official voices, single-clip cloning, speed/pitch/volume controls, emotions, dialects, natural-language reading instructions, and real-time streaming playback; Qwen3-TTS-0.6B adds 10-language synthesis, zero-shot cloning and reference-free speech, streaming playback, and Talker/Subtalker sampling controls; VoxCPM 1.5 delivers 44.1 kHz Chinese/English synthesis with zero-shot cloning, a built-in default voice, and streaming playback; CosyVoice3-0.5B adds 9-language synthesis, zero-shot cloning, reading instructions, and streaming playback; OmniVoice adds 9-language synthesis, zero-shot cloning, and voice-attribute, accent, and dialect instructions.
-- **Native QQ voice messages**: Send generated audio directly as native, tap-to-play QQ voice messages rather than audio attachments. [Watch QQ demo](https://github.com/Renakoni/VoiceBag/blob/main/.github/assets/demo-qq.mp4)
-- **Local HTTP API**: Lightweight `127.0.0.1` server for audiobook readers, Tasker, or other clients, with desktop access supported via ADB port forwarding.
-- **Verified in-app updates**: Check GitHub for new releases inside the app, with automatic verification of file size, SHA-256, package name, and version.
+- **On-demand model packs**: The app shell and inference backends stay separate to keep the APK small. Download or uninstall individual model runtimes and packs inside the app, and manage disk usage under **Settings → Storage management**.
+- **Offline hardware acceleration**: Inference runs entirely on device once assets are ready, with no cloud calls or desktop GPU. Supports WebGPU, Vulkan, OpenCL, and QNN GPU acceleration, plus Qualcomm QNN and Hexagon HTP hybrid acceleration on compatible Snapdragon phones.
+- **Official voices, cloning, and local weights**: Use built-in official voices, import community voices in one tap, or clone a speaker across languages from a short recording. Supported models add emotion, dialect, reading-instruction, and streaming controls, plus on-device conversion for local `.ckpt`, `.pth`, and `.safetensors` weights.
+- **Native QQ voice messages**: Send generated audio as native, tap-to-play QQ voice messages rather than plain audio attachments. [Watch QQ demo](https://github.com/Renakoni/VoiceBag/blob/main/.github/assets/demo-qq.mp4)
+- **Local HTTP API**: Lightweight `127.0.0.1` server for audiobook readers, Tasker, or other clients, with desktop access via ADB port forwarding.
+
+## Demo
+
+https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
+
+<sub>▶ 33-second demo with sound and Chinese captions. Every Roxy line was generated on a Xiaomi 14 running VoiceBag.</sub>
 
 ## Getting Started
 
-Download the [latest stable APK](https://github.com/Renakoni/VoiceBag/releases/latest) for ARM64 devices running Android 11 or later. Qwen3-TTS-0.6B requires Android 12+ and Vulkan 1.2 with 16-bit storage buffers. VoxCPM 1.5 requires Android 12+.
+Download **VoiceBag 1.2.5** from [GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) or the [CNB mirror](https://cnb.cool/Renakoni/VoiceBag/-/releases) for ARM64 devices running Android 11 or later. VoxCPM 1.5, CosyVoice3-0.5B, and OmniVoice require Android 12+, and OmniVoice also requires Snapdragon QNN GPU.
 
-CosyVoice3-0.5B and OmniVoice are available in the [1.3.0 pre-release](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) and require Android 12+. OmniVoice requires Snapdragon QNN GPU.
+CosyVoice3-0.5B, OmniVoice, in-app guides, storage management, and in-app CNB mirrors are currently available in the [1.3.0 pre-release](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0).
 
 > [!WARNING]
-> Versions 1.2.0 and later cannot be installed over releases prior to 1.2.0. If you are upgrading from an older pre-1.2.0 build, uninstall it first. On Voicebox 1.2.0–1.2.5, download the VoiceBag APK in a browser and install it over the existing app to keep your local models and voices.
+> Versions 1.2.0 and later cannot be installed over releases prior to 1.2.0. If you are upgrading from an older pre-1.2.0 build, uninstall it first. When upgrading from 1.2.0–1.2.5, download the latest APK in a browser and install it over the existing app to keep your local models and voices.
 
-1. **Install models**: Open **Models** and install **GPT-SoVITS**, **Ming-TTS 0.5B**, **Qwen3-TTS-0.6B**, **VoxCPM 1.5**, **CosyVoice3-0.5B**, or **OmniVoice** as needed.
-2. **Set up voices**: Open **Voices** to pick an official voice, browse community voices (available after installing GPT-SoVITS common resources), or record/import a reference clip with its transcript to clone a voice. You can also import local `.ckpt` / `.pth` weights for GPT-SoVITS, or `.safetensors` + `config.json` checkpoints for Qwen3-TTS-0.6B.
-3. **Create and export**: Open **Create**, pick a voice and adjust your settings, enter text, and generate. Play, save, share, or send the result to QQ.
+### First synthesis
+
+The walkthrough below uses **Qwen3-TTS-0.6B** as an example. It runs on Android 11+, supports 10 languages, and generates speech directly without a reference recording.
+
+1. Install and open **VoiceBag**, go to **Models**, expand **Qwen3-TTS-0.6B**, and install the inference bridge and **Audio codec**.
+2. Go to **Voices**, find **Qwen3-TTS-0.6B** under **Official**, download it, and tap to select.
+3. Go to **Create**, select the output language if needed, enter text or tap **Sample**, choose **Full audio** or **Stream**, and tap **Generate speech**.
+4. Once the clip appears under **Latest audio**, tap Play to listen, then save, share, or send it to QQ.
+
+Per-model setup steps, reference rules, and synthesis parameters are available inside the app: tap the book icon on a card in **Models** for the **Model guide**, and tap the help icon in **Create → Advanced settings** for the **Parameter guide**.
+
+### Other ways to get started
+
+- **Clone a voice from audio**: Install the target model's components in **Models**, tap **Clone voice** in **Voices**, pick the model, name the voice, add 3 to 10 seconds of clean speech with a transcript, and save to use it in **Create**. See each model's **Model guide** for its reference rules.
+- **Import local weights**: Supported for **GPT-SoVITS** and **Qwen3-TTS-0.6B**. Tap **Import voice** in **Voices**, pick the model family, and select `.ckpt` / `.pth` or `config.json` / `.safetensors` files as prompted for on-device conversion.
+- **Browse community voices**: Install the GPT-SoVITS inference bridge and **V 2/4/5 shared resources** in **Models**, then tap the store icon in the top-right corner of **Voices** to open **Community voices** and import in one tap.
+
+### Downloads in mainland China
+
+Users in mainland China can download the APK directly from [CNB Releases](https://cnb.cool/Renakoni/VoiceBag/-/releases). In-app models and voice assets use mainland China mirrors automatically.
 
 <details>
 <summary><strong>One-time setup for QQ voice messages</strong></summary>
 
 1. Turn on **Wireless debugging** in Android's Developer options.
-2. On the **Send to QQ** screen, tap **Connect** and enter the six-digit pairing code shown by Android. Pairing is only needed once.
+2. On the **Send to QQ** screen, tap **Connect**, enter the six-digit pairing code shown by Android, and tap **Pair and connect**. Pairing is only needed once.
 3. Tap **Choose contact and send**, then open the target chat in QQ. VoiceBag will record a placeholder voice message, replace its audio, and send it. Leave QQ untouched until it finishes.
 
 Each message must be shorter than 60 seconds.
@@ -145,7 +173,7 @@ Waveform error compares phone GPU + NPU output against official PyTorch FP32 und
 | V4 (4-step) | — | — | — | 100.00% / 100.00% | 100.00% / 99.21% |
 | V5 Turbo | 1.4489% | 0.6537% | 99.25% | 99.72% | 99.62% |
 
-- **V4 (4-step) notes**: Measured on Voicebox 1.2.4 with GPT-SoVITS runtime v10 (custom ONNX Runtime) and official V4 weights, outputting 48 kHz mono 16-bit PCM WAV (`3.904 ± 0.222 s` / `4.104 ± 0.222 s` short, `22.676 ± 1.115 s` / `22.320 ± 0.873 s` long for GPU / GPU + NPU). Under GPU + NPU, each acoustic chunk runs 3 Hexagon HTP steps and 1 WebGPU step, lowering short RTF by **36.4%** (`1.992 → 1.267`) and long RTF by **49.1%** (`1.822 → 0.927`, faster than real time). Across all 40 formal clips, 0 PCM samples clipped, skin temperature stayed `32.9–44.0 °C` at request start (`44.6 °C` peak), and Android thermal status remained `0`.
+- **V4 (4-step) notes**: Measured on VoiceBag 1.2.4 with GPT-SoVITS runtime v10 (custom ONNX Runtime) and official V4 weights, outputting 48 kHz mono 16-bit PCM WAV (`3.904 ± 0.222 s` / `4.104 ± 0.222 s` short, `22.676 ± 1.115 s` / `22.320 ± 0.873 s` long for GPU / GPU + NPU). Under GPU + NPU, each acoustic chunk runs 3 Hexagon HTP steps and 1 WebGPU step, lowering short RTF by **36.4%** (`1.992 → 1.267`) and long RTF by **49.1%** (`1.822 → 0.927`, faster than real time). Across all 40 formal clips, 0 PCM samples clipped, skin temperature stayed `32.9–44.0 °C` at request start (`44.6 °C` peak), and Android thermal status remained `0`.
 - **Relative RMS error**: `RMS(phone − official) ÷ RMS(official) × 100%`; lower means closer numerical match to FP32.
 - See [Architecture and Optimizations](docs/METHODS_EN.md) for model analysis and scheduling details.
 
@@ -173,7 +201,7 @@ Repeated runs used the official Chinese preset `灵小柔`, outputting 44.1 kHz 
 <details>
 <summary><strong>Qwen3-TTS-0.6B detailed benchmarks</strong></summary>
 
-Measured on Voicebox 1.2.3 with the official Qwen3 runtime v6 and `Qwen3-TTS-0.6B-Base Q4_K_M` weights in the foreground (screen on), performing ICL voice cloning with the same 4.325 s Chinese reference clip (`seed 42`, sampling enabled), outputting 24 kHz mono float32 WAV.
+Measured on VoiceBag 1.2.3 with the official Qwen3 runtime v6 and `Qwen3-TTS-0.6B-Base Q4_K_M` weights in the foreground (screen on), performing ICL voice cloning with the same 4.325 s Chinese reference clip (`seed 42`, sampling enabled), outputting 24 kHz mono float32 WAV.
 
 | Execution Path | Passage | Audio Length (s) | End-to-End Time (s) | Core Inference (s) | First PCM (s) | Inference RTF | ASR Agreement |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -183,7 +211,7 @@ Measured on Voicebox 1.2.3 with the official Qwen3 runtime v6 and `Qwen3-TTS-0.6
 | GPU + NPU | Long | 23.68 ± 0.00 | 16.85 ± 0.62 | 16.74 ± 0.62 | 1.48 ± 0.01 | 0.707 ± 0.026 | 100.00% |
 
 - **Backend and NPU speedup**: Talker runs on 4 CPU threads (`int8mm` kernel), the codec runs on Vulkan (`Vulkan0`), and GPU + NPU offloads DAC layers to Hexagon v75 (`HTP0`). Enabling NPU lowers short-sentence RTF from `1.105` to `0.991` (faster than real time) and long-passage RTF by **9.5%** (`0.781 → 0.707`).
-- **v6 runtime improvement**: Compared with Voicebox 1.2.2 / Qwen3 runtime v5 on the same device and inputs, v6 cuts inference RTF by **11.2%** (GPU short), **9.6%** (GPU long), **14.9%** (GPU + NPU short), and **15.5%** (GPU + NPU long), with 10/10 bit-exact sample parity against v5 across all four configurations.
+- **v6 runtime improvement**: Compared with VoiceBag 1.2.2 / Qwen3 runtime v5 on the same device and inputs, v6 cuts inference RTF by **11.2%** (GPU short), **9.6%** (GPU long), **14.9%** (GPU + NPU short), and **15.5%** (GPU + NPU long), with 10/10 bit-exact sample parity against v5 across all four configurations.
 - **Cold start and direct synthesis**: In single-run short-sentence checks, fresh-process first cloning (reusing disk cache) takes `10.89 s` (`1.148 s` load, `4.946 s` first PCM, RTF `1.889`) on GPU and `7.87 s` (`1.067 s` load, `3.559 s` first PCM, RTF `1.498`) on GPU + NPU. Warm reference-free synthesis starts streaming in `0.320 s` / `0.307 s` with total time `4.61 s` / `3.76 s` and RTF `0.799` / `0.651` (GPU / GPU + NPU).
 - **Additional checks**: Across all 44 generated clips (40 warm + 4 single-run checks), SenseVoice ASR edit distance was `0` (`100.00%` agreement), peak amplitude stayed at `0.5474` with `0` clipped samples, and skin temperature remained `31.8–43.7 °C` with Android thermal status `0`.
 
@@ -192,7 +220,7 @@ Measured on Voicebox 1.2.3 with the official Qwen3 runtime v6 and `Qwen3-TTS-0.6
 <details>
 <summary><strong>VoxCPM 1.5 detailed benchmarks</strong></summary>
 
-Measured on Voicebox 1.2.4 (integration build) with VoxCPM 1.5 runtime v7 and `Q8_0` weights (`4` CPU threads, CFG `2.0`, `10` sampling steps, `seed 12345`), performing foreground whole-utterance voice cloning with the same 4.325 s Chinese reference clip and transcript, outputting 44.1 kHz mono 16-bit PCM WAV.
+Measured on VoiceBag 1.2.4 (integration build) with VoxCPM 1.5 runtime v7 and `Q8_0` weights (`4` CPU threads, CFG `2.0`, `10` sampling steps, `seed 12345`), performing foreground whole-utterance voice cloning with the same 4.325 s Chinese reference clip and transcript, outputting 44.1 kHz mono 16-bit PCM WAV.
 
 | Execution Path | Passage | Audio Length (s) | End-to-End Time (s) | Core Inference (s) | First PCM (s) | Inference RTF | ASR Agreement |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -211,7 +239,7 @@ Measured on Voicebox 1.2.4 (integration build) with VoxCPM 1.5 runtime v7 and `Q
 <details>
 <summary><strong>CosyVoice3-0.5B detailed benchmarks</strong></summary>
 
-Measured on Voicebox 1.2.6 (versionCode 18) with CosyVoice3 runtime v7 and published `0.5B Q4` weights (`seed 1986`, Top-K `25`, Top-P `0.8`, speed `1.0`), performing foreground whole-utterance voice cloning with the same 4.325 s Chinese reference clip and transcript, outputting 24 kHz mono float32 WAV.
+Measured on VoiceBag 1.2.6 (versionCode 18) with CosyVoice3 runtime v7 and published `0.5B Q4` weights (`seed 1986`, Top-K `25`, Top-P `0.8`, speed `1.0`), performing foreground whole-utterance voice cloning with the same 4.325 s Chinese reference clip and transcript, outputting 24 kHz mono float32 WAV.
 
 | Execution Path | Passage | Audio Length (s) | End-to-End Time (s) | Core Inference (s) | First PCM (s) | Inference RTF | ASR Agreement |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -229,7 +257,7 @@ Measured on Voicebox 1.2.6 (versionCode 18) with CosyVoice3 runtime v7 and publi
 <details>
 <summary><strong>OmniVoice detailed benchmarks</strong></summary>
 
-Measured on Voicebox 1.2.6 (`faa7c0f`) with OmniVoice runtime v6, official `FP16` weights and clone encoders v1, and shared QNN/ORT v1 (`32` steps, speed `1.0×`, guidance `2.0`, position temperature `5.0`, `seed 42`, post-processing on, auto duration), performing Chinese zero-shot voice cloning via the local API with the same 4.325 s reference clip and transcript, outputting 24 kHz mono 16-bit PCM WAV.
+Measured on VoiceBag 1.2.6 (`faa7c0f`) with OmniVoice runtime v6, official `FP16` weights and clone encoders v1, and shared QNN/ORT v1 (`32` steps, speed `1.0×`, guidance `2.0`, position temperature `5.0`, `seed 42`, post-processing on, auto duration), performing Chinese zero-shot voice cloning via the local API with the same 4.325 s reference clip and transcript, outputting 24 kHz mono 16-bit PCM WAV.
 
 | Execution Path | Passage | Audio Length (s) | Request Time (s) | Inference Time (s) | Inference RTF | ASR Agreement |
 |---|---|---:|---:|---:|---:|---:|
