@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Settings
@@ -344,36 +345,61 @@ private fun VoiceEditor(vm: StudioViewModel, draft: VoiceDraft, pickReference: (
     pickAvatar: () -> Unit, takeAvatarPhoto: () -> Unit, modifier: Modifier) {
     val resources = LocalResources.current
     val focus = LocalFocusManager.current
-    val editing = vm.voices.any { it.id == draft.id }
+    val editedVoice = vm.voices.firstOrNull { it.id == draft.id }
+    val sourceModel = draft.switchFromModel
+    val switching = sourceModel != null
+    val modelChoices by remember(vm, sourceModel) {
+        derivedStateOf { sourceModel?.let(vm::voiceModelAlternatives) ?: vm.cloneModels }
+    }
+    val enabled = !vm.fileBusy && !vm.busy
+    val canSave = if (switching) vm.voiceActionsEnabled && draft.modelRef != null && modelChoices.isNotEmpty() else enabled
+    val canDelete = vm.voiceActionsEnabled
     val audioOptional = vm.optionalReference(draft.modelRef)
     val transcriptOptional = draft.transcriptOptional(audioOptional)
-    var confirmDelete by remember { mutableStateOf(false) }
-    VoiceEditorLayout(if (editing) resources.getString(R.string.edit_voice) else resources.getString(R.string.clone_voice), vm::closeEditor, !vm.fileBusy, modifier,
+    var confirmDelete by rememberSaveable(draft.id) { mutableStateOf(false) }
+    val title = when {
+        switching -> R.string.change_voice_model
+        editedVoice != null -> R.string.edit_voice
+        else -> R.string.clone_voice
+    }
+    VoiceEditorLayout(resources.getString(title), vm::closeEditor, !vm.fileBusy, modifier,
         actions = {
-            StudioButton(onClick = { focus.clearFocus(); vm.saveVoice() }, enabled = !vm.fileBusy && !vm.busy,
+            StudioButton(onClick = { focus.clearFocus(); vm.saveVoice() }, enabled = canSave,
                 style = StudioButtonStyle.Quiet,
-                modifier = Modifier.heightIn(min = 48.dp)) { Text(resources.getString(R.string.save)) }
+                modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(resources.getString(if (switching) R.string.save_voice_copy else R.string.save))
+            }
         }) {
-        VoiceAvatarEditor(draft.name, draft.avatarPath, !vm.fileBusy && !vm.busy, pickAvatar, takeAvatarPhoto)
+        VoiceAvatarEditor(draft.name, draft.avatarPath, enabled, pickAvatar, takeAvatarPhoto)
         OutlinedTextField(draft.name, { vm.edit(draft.copy(name = it)) }, label = { Text(resources.getString(R.string.voice_name)) },
             placeholder = { Text(resources.getString(R.string.voice_name_hint)) }, singleLine = true, enabled = !vm.fileBusy,
             shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepTitle("01", resources.getString(R.string.select_base_voice))
+            StepTitle("01", resources.getString(if (switching) R.string.select_replacement_model else R.string.select_base_voice))
+            if (switching && modelChoices.isEmpty() && !vm.loading) {
+                Text(resources.getString(R.string.model_unavailable), style = MaterialTheme.typography.bodyMedium)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val official = vm.officialModels.associateBy { it.ref }
-                vm.cloneModels.forEach { model ->
+                val officialModels = vm.officialModels
+                val official = remember(officialModels) { officialModels.associateBy { it.ref } }
+                modelChoices.forEach { model ->
                     FilterChip(selected = draft.modelRef == model.ref,
-                        onClick = { vm.edit(draft.copy(modelRef = model.ref)) },
+                        onClick = { vm.selectDraftModel(model.ref) },
                         label = { Text(official[model.ref]?.displayName(resources) ?: model.displayName) },
-                        enabled = !vm.fileBusy && !vm.busy,
+                        enabled = enabled,
                         leadingIcon = if (draft.modelRef == model.ref) {
                             { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }
                         } else null)
                 }
             }
         }
-        if (draft.communityPreset) {
+        if (switching) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StepTitle("02", resources.getString(R.string.reference_audio))
+                ReferencePlayback(vm.preview.takeIf { it.path == draft.audioPath } ?: PreviewState(),
+                    draft.audioName, draft.durationMs, enabled, onToggle = { vm.audio.toggle(draft.audioPath) })
+            }
+        } else if (draft.communityPreset) {
             CommunityReferenceInput(vm, draft.audioPath, draft.audioName, draft.durationMs)
         } else {
             ReferenceAudioInput(vm, draft.audioPath, draft.audioName, draft.durationMs,
@@ -385,13 +411,15 @@ private fun VoiceEditor(vm: StudioViewModel, draft: VoiceDraft, pickReference: (
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 StepTitle("03", resources.getString(if (transcriptOptional) R.string.reference_transcript_optional else R.string.reference_transcript_required),
                     Modifier.weight(1f))
-                val enabled = draft.audioPath.isNotBlank() && draft.audioName.isNotBlank() && !vm.fileBusy && !vm.busy
-                StudioButton(onClick = {
-                    val transcript = draft.audioName.substringBeforeLast('.').ifEmpty { draft.audioName }
-                    vm.edit(draft.copy(transcript = transcript))
-                }, enabled = enabled, style = StudioButtonStyle.Quiet) {
-                    Text(resources.getString(R.string.use_audio_filename),
-                        color = if (enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                if (!switching) {
+                    val canUseFilename = enabled && draft.audioPath.isNotBlank() && draft.audioName.isNotBlank()
+                    StudioButton(onClick = {
+                        val transcript = draft.audioName.substringBeforeLast('.').ifEmpty { draft.audioName }
+                        vm.edit(draft.copy(transcript = transcript))
+                    }, enabled = canUseFilename, style = StudioButtonStyle.Quiet) {
+                        Text(resources.getString(R.string.use_audio_filename),
+                            color = if (canUseFilename) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                    }
                 }
             }
             OutlinedTextField(draft.transcript, { vm.edit(draft.copy(transcript = it)) },
@@ -405,21 +433,24 @@ private fun VoiceEditor(vm: StudioViewModel, draft: VoiceDraft, pickReference: (
                 minLines = 3, maxLines = 6,
                 enabled = !vm.fileBusy, shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth())
-            if (!transcriptOptional) {
+            if (!transcriptOptional && draft.modelRef != null) {
                 LanguageChoice(resources.getString(R.string.reference_language), draft.referenceLanguage, !vm.fileBusy,
                     vm.languages(draft.modelRef), onSelect = { vm.edit(draft.copy(referenceLanguage = it)) })
             }
         }
         vm.editorError?.let { ErrorMessage(it, vm::clearEditorError) }
-        if (editing) TextButton(onClick = { confirmDelete = true }, enabled = !vm.busy && !vm.fileBusy) {
-            Text(resources.getString(R.string.delete_voice), color = MaterialTheme.colorScheme.error)
+        if (editedVoice != null) StudioButton(onClick = { confirmDelete = true }, enabled = canDelete,
+            style = StudioButtonStyle.Secondary, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            val color = if (canDelete) MaterialTheme.colorScheme.error else LocalContentColor.current
+            Icon(Icons.Outlined.Delete, null, Modifier.size(20.dp), tint = color)
+            Text(resources.getString(R.string.delete_voice), color = color)
         }
     }
-    if (confirmDelete) {
-        DeleteVoiceDialog(draft.name, enabled = !vm.busy && !vm.fileBusy && !vm.loading,
+    if (confirmDelete && editedVoice != null) {
+        DeleteVoiceDialog(editedVoice.name, enabled = canDelete,
             onDismiss = { confirmDelete = false }, onDelete = {
             confirmDelete = false
-            vm.voices.firstOrNull { it.id == draft.id }?.let(vm::deleteVoice)
+            vm.deleteVoice(editedVoice)
         })
     }
 }
