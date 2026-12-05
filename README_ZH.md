@@ -79,9 +79,9 @@ https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
 
 ## 快速上手
 
-从 [GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) 或 [CNB 镜像](https://cnb.cool/Renakoni/VoiceBag/-/releases) 下载 **VoiceBag 1.2.5**，需要 Android 11 及以上 ARM64 设备。VoxCPM 1.5、CosyVoice3-0.5B 与 OmniVoice 需要 Android 12 及以上，其中 OmniVoice 需高通骁龙 QNN GPU。
+从 [GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) 或 [CNB 镜像](https://cnb.cool/Renakoni/VoiceBag/-/releases) 下载 **VoiceBag 1.3.0**，需要 Android 11 及以上 ARM64 设备。VoxCPM 1.5、CosyVoice3-0.5B 与 OmniVoice 需要 Android 12 及以上，其中 OmniVoice 需高通骁龙 QNN GPU。
 
-CosyVoice3-0.5B、OmniVoice 以及应用内指南、存储管理与 CNB 镜像源目前包含在 [1.3.0 预发布版](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) 中。
+CosyVoice3-0.5B、OmniVoice 以及应用内指南、存储管理与 CNB 镜像源已包含在 [1.3.0 正式版](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) 中。
 
 > [!WARNING]
 > 1.2.0 及以上版本不支持从 1.2.0 之前的旧版本覆盖安装。如仍在使用 1.2.0 之前的旧版，请先卸载再安装。从 1.2.0–1.2.5 升级时，请在浏览器下载新版 APK 后覆盖安装，以保留本地模型和音色。

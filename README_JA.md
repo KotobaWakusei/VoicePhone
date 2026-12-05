@@ -79,9 +79,9 @@ https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
 
 ## 使い方
 
-[GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) または [CNB ミラー](https://cnb.cool/Renakoni/VoiceBag/-/releases) から **VoiceBag 1.2.5** をダウンロードします。Android 11 以降の ARM64 端末が必要です。VoxCPM 1.5・CosyVoice3-0.5B・OmniVoice には Android 12 以降が必要で、OmniVoice には Snapdragon QNN GPU も必要です。
+[GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) または [CNB ミラー](https://cnb.cool/Renakoni/VoiceBag/-/releases) から **VoiceBag 1.3.0** をダウンロードします。Android 11 以降の ARM64 端末が必要です。VoxCPM 1.5・CosyVoice3-0.5B・OmniVoice には Android 12 以降が必要で、OmniVoice には Snapdragon QNN GPU も必要です。
 
-CosyVoice3-0.5B・OmniVoice およびアプリ内ガイド、ストレージ管理、アプリ内 CNB ミラーは現在 [1.3.0 プレリリース](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) に含まれています。現在のアプリ画面は英語と中国語表示に対応しているため、以下の画面名・ボタン名は英語 UI 基準で記載しています。
+CosyVoice3-0.5B・OmniVoice およびアプリ内ガイド、ストレージ管理、アプリ内 CNB ミラーは [1.3.0 正式版](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0) に含まれています。現在のアプリ画面は英語と中国語表示に対応しているため、以下の画面名・ボタン名は英語 UI 基準で記載しています。
 
 > [!WARNING]
 > 1.2.0 以降のバージョンは、1.2.0 より前の旧バージョンへの上書きインストールができません。旧バージョンをお使いの場合は、一度アンインストールしてから導入してください。1.2.0–1.2.5 から更新する場合は、ブラウザーで最新の APK をダウンロードして上書きインストールすると、ローカルのモデルとボイスを保持できます。

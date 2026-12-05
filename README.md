@@ -79,9 +79,9 @@ https://github.com/user-attachments/assets/67a03ecb-e05f-4551-a5f9-5caa80f1a1ae
 
 ## Getting Started
 
-Download **VoiceBag 1.2.5** from [GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) or the [CNB mirror](https://cnb.cool/Renakoni/VoiceBag/-/releases) for ARM64 devices running Android 11 or later. VoxCPM 1.5, CosyVoice3-0.5B, and OmniVoice require Android 12+, and OmniVoice also requires Snapdragon QNN GPU.
+Download **VoiceBag 1.3.0** from [GitHub Releases](https://github.com/Renakoni/VoiceBag/releases/latest) or the [CNB mirror](https://cnb.cool/Renakoni/VoiceBag/-/releases) for ARM64 devices running Android 11 or later. VoxCPM 1.5, CosyVoice3-0.5B, and OmniVoice require Android 12+, and OmniVoice also requires Snapdragon QNN GPU.
 
-CosyVoice3-0.5B, OmniVoice, in-app guides, storage management, and in-app CNB mirrors are currently available in the [1.3.0 pre-release](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0).
+CosyVoice3-0.5B, OmniVoice, in-app guides, storage management, and in-app CNB mirrors are included in [1.3.0](https://github.com/Renakoni/VoiceBag/releases/tag/v1.3.0).
 
 > [!WARNING]
 > Versions 1.2.0 and later cannot be installed over releases prior to 1.2.0. If you are upgrading from an older pre-1.2.0 build, uninstall it first. When upgrading from 1.2.0–1.2.5, download the latest APK in a browser and install it over the existing app to keep your local models and voices.
