@@ -15,8 +15,8 @@ plugins {
 // Release builds are always signed locally. The keystore and password file
 // stay ignored; a missing pair must fail the release task instead of emitting
 // an APK that cannot be installed over the previous release.
-val releaseKeystoreFile = rootProject.file("signing/voicebox-release.jks")
-val releasePasswordFile = rootProject.file("signing/voicebox-release.password")
+val releaseKeystoreFile = rootProject.file("signing/voicephone-release.jks")
+val releasePasswordFile = rootProject.file("signing/voicephone-release.password")
 val releaseSigningMaterialAvailable = releaseKeystoreFile.isFile && releasePasswordFile.isFile
 val releaseSigningPassword = if (releasePasswordFile.isFile) {
     releasePasswordFile.readText(Charsets.UTF_8).trim()
@@ -50,7 +50,7 @@ val verifyReleaseSigningMaterial = tasks.register<VerifyReleaseSigningMaterialTa
 }
 
 android {
-    namespace = "dev.renakoni.voicebox"
+    namespace = "dev.ygkali.voicephone"
     ndkVersion = "28.2.13676358"
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/licenseAssets").get().asFile)
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/gptResourceAssets").get().asFile)
@@ -63,11 +63,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.renakoni.voicebox"
+        applicationId = "dev.ygkali.voicephone"
         minSdk = 30
         targetSdk = 36
-        versionCode = providers.gradleProperty("voiceboxVersionCode").get().toInt()
-        versionName = providers.gradleProperty("voiceboxVersionName").get()
+        versionCode = providers.gradleProperty("voicephoneVersionCode").get().toInt()
+        versionName = providers.gradleProperty("voicephoneVersionName").get()
         buildConfigField("boolean", "MODEL_PREVIEW", "false")
 
         externalNativeBuild {
@@ -90,7 +90,7 @@ android {
             if (releaseSigningMaterialAvailable) {
                 storeFile = releaseKeystoreFile
                 storePassword = releaseSigningPassword
-                keyAlias = "voicebox_release"
+                keyAlias = "voicephone_release"
                 keyPassword = releaseSigningPassword
             }
         }
@@ -99,9 +99,9 @@ android {
     buildTypes {
         debug {
             // MuMu functional checks use x86_64; the release ABI is fixed below.
-            ndk { abiFilters += providers.gradleProperty("voiceboxAbi").getOrElse("arm64-v8a") }
+            ndk { abiFilters += providers.gradleProperty("voicephoneAbi").getOrElse("arm64-v8a") }
             buildConfigField("boolean", "MODEL_PREVIEW",
-                (providers.gradleProperty("voiceboxModelPreview").orNull == "true").toString())
+                (providers.gradleProperty("voicephoneModelPreview").orNull == "true").toString())
         }
         release {
             ndk { abiFilters += "arm64-v8a" }
@@ -120,7 +120,7 @@ android {
 val syncLicenseAssets = tasks.register<Sync>("syncLicenseAssets") {
     from(rootProject.file("../LICENSE"), rootProject.file("../NOTICE"))
     from(rootProject.file("../licenses")) { into("third-party") }
-    into(layout.buildDirectory.dir("generated/licenseAssets/voicebox-licenses"))
+    into(layout.buildDirectory.dir("generated/licenseAssets/voicephone-licenses"))
 }
 val syncGptResourceAssets = tasks.register<Sync>("syncGptResourceAssets") {
     from(rootProject.file("model/gptsovits/src/main/assets")) {

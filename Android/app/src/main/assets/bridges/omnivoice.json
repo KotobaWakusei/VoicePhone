@@ -1,7 +1,7 @@
 {
   "contract": 1,
   "id": "omnivoice",
-  "entry": "dev.renakoni.voicebox.model.omnivoice.OmniEntry",
+  "entry": "dev.ygkali.voicephone.model.omnivoice.OmniEntry",
   "code": "tasks.jar",
   "abi": "arm64-v8a",
   "minSdk": 31,

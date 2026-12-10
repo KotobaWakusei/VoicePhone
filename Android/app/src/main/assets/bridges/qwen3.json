@@ -1,7 +1,7 @@
 {
   "contract": 1,
   "id": "qwen3",
-  "entry": "dev.renakoni.voicebox.model.qwen3.QwenEntry",
+  "entry": "dev.ygkali.voicephone.model.qwen3.QwenEntry",
   "code": "tasks.jar",
   "abi": "arm64-v8a",
   "minAppVersionCode": 15,

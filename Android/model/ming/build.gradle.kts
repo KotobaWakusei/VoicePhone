@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.renakoni.voicebox.model.ming"
+    namespace = "dev.ygkali.voicephone.model.ming"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

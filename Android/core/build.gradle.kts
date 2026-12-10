@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.renakoni.voicebox.core"
+    namespace = "dev.ygkali.voicephone.core"
     compileSdk = 37
     ndkVersion = "28.2.13676358"
     externalNativeBuild {
@@ -22,7 +22,7 @@ android {
     buildFeatures { buildConfig = true }
     defaultConfig {
         minSdk = 30
-        buildConfigField("String", "VERSION_NAME", "\"${providers.gradleProperty("voiceboxVersionName").get()}\"")
+        buildConfigField("String", "VERSION_NAME", "\"${providers.gradleProperty("voicephoneVersionName").get()}\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

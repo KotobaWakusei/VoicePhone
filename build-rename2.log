@@ -1,0 +1,309 @@
+Reusing configuration cache.
+> Task :app:syncGptResourceAssets UP-TO-DATE
+> Task :app:syncLicenseAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :bridge-api:preBuild UP-TO-DATE
+> Task :bridge-api:preDebugBuild UP-TO-DATE
+> Task :bridge-api:processDebugNavigationResources UP-TO-DATE
+> Task :core:preBuild UP-TO-DATE
+> Task :core:preDebugBuild UP-TO-DATE
+> Task :core:processDebugNavigationResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :bridge-api:generateDebugResources UP-TO-DATE
+> Task :bridge-api:packageDebugResources UP-TO-DATE
+> Task :bridge-api:parseDebugLocalResources UP-TO-DATE
+> Task :bridge-api:generateDebugRFile UP-TO-DATE
+> Task :bridge-api:compileDebugKotlin UP-TO-DATE
+> Task :bridge-api:javaPreCompileDebug UP-TO-DATE
+> Task :bridge-api:compileDebugJavaWithJavac NO-SOURCE
+> Task :bridge-api:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core:generateDebugBuildConfig UP-TO-DATE
+> Task :core:generateDebugResources UP-TO-DATE
+> Task :core:packageDebugResources UP-TO-DATE
+> Task :core:parseDebugLocalResources UP-TO-DATE
+> Task :core:generateDebugRFile UP-TO-DATE
+> Task :core:compileDebugKotlin UP-TO-DATE
+> Task :core:javaPreCompileDebug UP-TO-DATE
+> Task :core:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :bridge-api:generateDebugAssets UP-TO-DATE
+> Task :bridge-api:mergeDebugAssets UP-TO-DATE
+> Task :core:generateDebugAssets UP-TO-DATE
+> Task :core:mergeDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :bridge-api:processDebugJavaRes UP-TO-DATE
+> Task :core:processDebugJavaRes UP-TO-DATE
+> Task :app:mergeDebugJavaResource UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :core:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :bridge-api:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :bridge-api:writeDebugAarMetadata UP-TO-DATE
+> Task :core:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :bridge-api:extractDeepLinksDebug UP-TO-DATE
+> Task :bridge-api:processDebugManifest UP-TO-DATE
+> Task :core:extractDeepLinksDebug UP-TO-DATE
+> Task :core:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :bridge-api:mapDebugSourceSetPaths UP-TO-DATE
+> Task :bridge-api:compileDebugLibraryResources UP-TO-DATE
+> Task :core:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core:compileDebugLibraryResources UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:dexBuilderDebug UP-TO-DATE
+> Task :app:mergeProjectDexDebug UP-TO-DATE
+> Task :app:configureCMakeDebug[arm64-v8a]
+> Task :app:buildCMakeDebug[arm64-v8a]
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :bridge-api:mergeDebugJniLibFolders UP-TO-DATE
+> Task :bridge-api:mergeDebugNativeLibs NO-SOURCE
+> Task :bridge-api:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :core:configureCMakeDebug[arm64-v8a]
+> Task :core:buildCMakeDebug[arm64-v8a]
+> Task :core:mergeDebugJniLibFolders UP-TO-DATE
+> Task :core:mergeDebugNativeLibs UP-TO-DATE
+> Task :core:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:packageDebug UP-TO-DATE
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleDebug UP-TO-DATE
+> Task :bridge-api:checkDebugAarMetadata UP-TO-DATE
+> Task :bridge-api:stripDebugDebugSymbols NO-SOURCE
+> Task :bridge-api:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :bridge-api:extractDebugAnnotations UP-TO-DATE
+> Task :bridge-api:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :bridge-api:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :bridge-api:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :bridge-api:prepareDebugArtProfile UP-TO-DATE
+> Task :bridge-api:prepareLintJarForPublish UP-TO-DATE
+> Task :bridge-api:mergeDebugJavaResource UP-TO-DATE
+> Task :bridge-api:syncDebugLibJars UP-TO-DATE
+> Task :bridge-api:bundleDebugAar UP-TO-DATE
+> Task :bridge-api:assembleDebug UP-TO-DATE
+> Task :core:checkDebugAarMetadata UP-TO-DATE
+> Task :core:stripDebugDebugSymbols UP-TO-DATE
+> Task :core:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :core:extractDebugAnnotations UP-TO-DATE
+> Task :core:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :core:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :core:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :core:prepareDebugArtProfile UP-TO-DATE
+> Task :core:prepareLintJarForPublish UP-TO-DATE
+> Task :core:mergeDebugJavaResource UP-TO-DATE
+> Task :core:syncDebugLibJars UP-TO-DATE
+> Task :core:bundleDebugAar UP-TO-DATE
+> Task :core:assembleDebug UP-TO-DATE
+> Task :model:cosyvoice:preBuild UP-TO-DATE
+> Task :model:cosyvoice:preDebugBuild UP-TO-DATE
+> Task :model:cosyvoice:checkDebugAarMetadata UP-TO-DATE
+> Task :model:cosyvoice:mergeDebugJniLibFolders UP-TO-DATE
+> Task :model:cosyvoice:mergeDebugNativeLibs NO-SOURCE
+> Task :model:cosyvoice:stripDebugDebugSymbols NO-SOURCE
+> Task :model:cosyvoice:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :model:cosyvoice:generateDebugResources UP-TO-DATE
+> Task :model:cosyvoice:packageDebugResources UP-TO-DATE
+> Task :model:cosyvoice:processDebugNavigationResources UP-TO-DATE
+> Task :model:cosyvoice:parseDebugLocalResources UP-TO-DATE
+> Task :model:cosyvoice:generateDebugRFile UP-TO-DATE
+> Task :model:cosyvoice:extractDebugAnnotations UP-TO-DATE
+> Task :model:cosyvoice:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :model:cosyvoice:generateDebugAssets UP-TO-DATE
+> Task :model:cosyvoice:mergeDebugAssets UP-TO-DATE
+> Task :model:cosyvoice:compileDebugKotlin UP-TO-DATE
+> Task :model:cosyvoice:javaPreCompileDebug UP-TO-DATE
+> Task :model:cosyvoice:compileDebugJavaWithJavac NO-SOURCE
+> Task :model:cosyvoice:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :model:cosyvoice:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :model:cosyvoice:prepareDebugArtProfile UP-TO-DATE
+> Task :model:cosyvoice:prepareLintJarForPublish UP-TO-DATE
+> Task :model:cosyvoice:processDebugManifest UP-TO-DATE
+> Task :model:cosyvoice:processDebugJavaRes UP-TO-DATE
+> Task :model:cosyvoice:mergeDebugJavaResource UP-TO-DATE
+> Task :model:cosyvoice:syncDebugLibJars UP-TO-DATE
+> Task :model:cosyvoice:writeDebugAarMetadata UP-TO-DATE
+> Task :model:cosyvoice:bundleDebugAar UP-TO-DATE
+> Task :model:cosyvoice:assembleDebug UP-TO-DATE
+> Task :model:gptsovits:preBuild UP-TO-DATE
+> Task :model:gptsovits:preDebugBuild UP-TO-DATE
+> Task :model:gptsovits:checkDebugAarMetadata UP-TO-DATE
+> Task :model:gptsovits:configureCMakeDebug[arm64-v8a]
+> Task :model:gptsovits:buildCMakeDebug[arm64-v8a]
+> Task :model:gptsovits:mergeDebugJniLibFolders UP-TO-DATE
+> Task :model:gptsovits:mergeDebugNativeLibs UP-TO-DATE
+> Task :model:gptsovits:stripDebugDebugSymbols UP-TO-DATE
+> Task :model:gptsovits:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :model:gptsovits:generateDebugResources UP-TO-DATE
+> Task :model:gptsovits:packageDebugResources UP-TO-DATE
+> Task :model:gptsovits:processDebugNavigationResources UP-TO-DATE
+> Task :model:gptsovits:parseDebugLocalResources UP-TO-DATE
+> Task :model:gptsovits:generateDebugRFile UP-TO-DATE
+> Task :model:gptsovits:extractDebugAnnotations UP-TO-DATE
+> Task :model:gptsovits:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :model:gptsovits:generateDebugAssets UP-TO-DATE
+> Task :model:gptsovits:mergeDebugAssets UP-TO-DATE
+> Task :model:gptsovits:compileDebugKotlin UP-TO-DATE
+> Task :model:gptsovits:javaPreCompileDebug UP-TO-DATE
+> Task :model:gptsovits:compileDebugJavaWithJavac NO-SOURCE
+> Task :model:gptsovits:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :model:gptsovits:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :model:gptsovits:prepareDebugArtProfile UP-TO-DATE
+> Task :model:gptsovits:prepareLintJarForPublish UP-TO-DATE
+> Task :model:gptsovits:processDebugManifest UP-TO-DATE
+> Task :model:gptsovits:processDebugJavaRes UP-TO-DATE
+> Task :model:gptsovits:mergeDebugJavaResource UP-TO-DATE
+> Task :model:gptsovits:syncDebugLibJars UP-TO-DATE
+> Task :model:gptsovits:writeDebugAarMetadata UP-TO-DATE
+> Task :model:gptsovits:bundleDebugAar UP-TO-DATE
+> Task :model:gptsovits:assembleDebug UP-TO-DATE
+> Task :model:ming:preBuild UP-TO-DATE
+> Task :model:ming:preDebugBuild UP-TO-DATE
+> Task :model:ming:checkDebugAarMetadata UP-TO-DATE
+> Task :model:ming:mergeDebugJniLibFolders UP-TO-DATE
+> Task :model:ming:mergeDebugNativeLibs NO-SOURCE
+> Task :model:ming:stripDebugDebugSymbols NO-SOURCE
+> Task :model:ming:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :model:ming:generateDebugResources UP-TO-DATE
+> Task :model:ming:packageDebugResources UP-TO-DATE
+> Task :model:ming:processDebugNavigationResources UP-TO-DATE
+> Task :model:ming:parseDebugLocalResources UP-TO-DATE
+> Task :model:ming:generateDebugRFile UP-TO-DATE
+> Task :model:ming:extractDebugAnnotations UP-TO-DATE
+> Task :model:ming:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :model:ming:generateDebugAssets UP-TO-DATE
+> Task :model:ming:mergeDebugAssets UP-TO-DATE
+> Task :model:ming:compileDebugKotlin UP-TO-DATE
+> Task :model:ming:javaPreCompileDebug UP-TO-DATE
+> Task :model:ming:compileDebugJavaWithJavac NO-SOURCE
+> Task :model:ming:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :model:ming:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :model:ming:prepareDebugArtProfile UP-TO-DATE
+> Task :model:ming:prepareLintJarForPublish UP-TO-DATE
+> Task :model:ming:processDebugManifest UP-TO-DATE
+> Task :model:ming:processDebugJavaRes UP-TO-DATE
+> Task :model:ming:mergeDebugJavaResource UP-TO-DATE
+> Task :model:ming:syncDebugLibJars UP-TO-DATE
+> Task :model:ming:writeDebugAarMetadata UP-TO-DATE
+> Task :model:ming:bundleDebugAar UP-TO-DATE
+> Task :model:ming:assembleDebug UP-TO-DATE
+> Task :model:omnivoice:preBuild UP-TO-DATE
+> Task :model:omnivoice:preDebugBuild UP-TO-DATE
+> Task :model:omnivoice:checkDebugAarMetadata UP-TO-DATE
+> Task :model:omnivoice:mergeDebugJniLibFolders UP-TO-DATE
+> Task :model:omnivoice:mergeDebugNativeLibs NO-SOURCE
+> Task :model:omnivoice:stripDebugDebugSymbols NO-SOURCE
+> Task :model:omnivoice:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :model:omnivoice:generateDebugResources UP-TO-DATE
+> Task :model:omnivoice:packageDebugResources UP-TO-DATE
+> Task :model:omnivoice:processDebugNavigationResources UP-TO-DATE
+> Task :model:omnivoice:parseDebugLocalResources UP-TO-DATE
+> Task :model:omnivoice:generateDebugRFile UP-TO-DATE
+> Task :model:omnivoice:extractDebugAnnotations
+> Task :model:omnivoice:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :model:omnivoice:generateDebugAssets UP-TO-DATE
+> Task :model:omnivoice:mergeDebugAssets UP-TO-DATE
+> Task :model:omnivoice:compileDebugKotlin
+> Task :model:omnivoice:javaPreCompileDebug UP-TO-DATE
+> Task :model:omnivoice:compileDebugJavaWithJavac
+> Task :model:omnivoice:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :model:omnivoice:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :model:omnivoice:prepareDebugArtProfile UP-TO-DATE
+> Task :model:omnivoice:prepareLintJarForPublish UP-TO-DATE
+> Task :model:omnivoice:processDebugManifest
+> Task :model:omnivoice:processDebugJavaRes
+> Task :model:omnivoice:mergeDebugJavaResource
+> Task :model:omnivoice:syncDebugLibJars
+> Task :model:omnivoice:writeDebugAarMetadata UP-TO-DATE
+> Task :model:omnivoice:bundleDebugAar
+> Task :model:omnivoice:assembleDebug
+> Task :model:qwen3:preBuild UP-TO-DATE
+> Task :model:qwen3:preDebugBuild UP-TO-DATE
+> Task :model:qwen3:checkDebugAarMetadata UP-TO-DATE
+> Task :model:qwen3:mergeDebugJniLibFolders UP-TO-DATE
+> Task :model:qwen3:mergeDebugNativeLibs NO-SOURCE
+> Task :model:qwen3:stripDebugDebugSymbols NO-SOURCE
+> Task :model:qwen3:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :model:qwen3:generateDebugResources UP-TO-DATE
+> Task :model:qwen3:packageDebugResources
+> Task :model:qwen3:processDebugNavigationResources UP-TO-DATE
+> Task :model:qwen3:parseDebugLocalResources UP-TO-DATE
+> Task :model:qwen3:generateDebugRFile
+> Task :model:qwen3:extractDebugAnnotations
+> Task :model:qwen3:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :model:qwen3:generateDebugAssets UP-TO-DATE
+> Task :model:qwen3:mergeDebugAssets UP-TO-DATE
+> Task :model:qwen3:compileDebugKotlin
+> Task :model:qwen3:javaPreCompileDebug UP-TO-DATE
+> Task :model:qwen3:compileDebugJavaWithJavac UP-TO-DATE
+> Task :model:qwen3:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :model:qwen3:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :model:qwen3:prepareDebugArtProfile UP-TO-DATE
+> Task :model:qwen3:prepareLintJarForPublish UP-TO-DATE
+> Task :model:qwen3:processDebugManifest
+> Task :model:qwen3:processDebugJavaRes
+> Task :model:qwen3:mergeDebugJavaResource
+> Task :model:qwen3:syncDebugLibJars
+> Task :model:qwen3:writeDebugAarMetadata UP-TO-DATE
+> Task :model:qwen3:bundleDebugAar
+> Task :model:qwen3:assembleDebug
+> Task :model:voxcpm15:preBuild UP-TO-DATE
+> Task :model:voxcpm15:preDebugBuild UP-TO-DATE
+> Task :model:voxcpm15:checkDebugAarMetadata UP-TO-DATE
+> Task :model:voxcpm15:mergeDebugJniLibFolders UP-TO-DATE
+> Task :model:voxcpm15:mergeDebugNativeLibs NO-SOURCE
+> Task :model:voxcpm15:stripDebugDebugSymbols NO-SOURCE
+> Task :model:voxcpm15:copyDebugJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :model:voxcpm15:generateDebugResources UP-TO-DATE
+> Task :model:voxcpm15:packageDebugResources
+> Task :model:voxcpm15:processDebugNavigationResources UP-TO-DATE
+> Task :model:voxcpm15:parseDebugLocalResources UP-TO-DATE
+> Task :model:voxcpm15:generateDebugRFile
+> Task :model:voxcpm15:extractDebugAnnotations
+> Task :model:voxcpm15:extractDeepLinksForAarDebug UP-TO-DATE
+> Task :model:voxcpm15:generateDebugAssets UP-TO-DATE
+> Task :model:voxcpm15:mergeDebugAssets UP-TO-DATE
+> Task :model:voxcpm15:compileDebugKotlin
+> Task :model:voxcpm15:javaPreCompileDebug UP-TO-DATE
+> Task :model:voxcpm15:compileDebugJavaWithJavac NO-SOURCE
+> Task :model:voxcpm15:mergeDebugGeneratedProguardFiles UP-TO-DATE
+> Task :model:voxcpm15:mergeDebugConsumerProguardFiles UP-TO-DATE
+> Task :model:voxcpm15:prepareDebugArtProfile UP-TO-DATE
+> Task :model:voxcpm15:prepareLintJarForPublish UP-TO-DATE
+> Task :model:voxcpm15:processDebugManifest
+> Task :model:voxcpm15:processDebugJavaRes
+> Task :model:voxcpm15:mergeDebugJavaResource
+> Task :model:voxcpm15:syncDebugLibJars
+> Task :model:voxcpm15:writeDebugAarMetadata UP-TO-DATE
+> Task :model:voxcpm15:bundleDebugAar
+> Task :model:voxcpm15:assembleDebug
+
+BUILD SUCCESSFUL in 4s
+250 actionable tasks: 32 executed, 218 up-to-date
+Configuration cache entry reused.

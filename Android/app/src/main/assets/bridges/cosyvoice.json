@@ -1,7 +1,7 @@
 {
   "contract": 1,
   "id": "cosyvoice",
-  "entry": "dev.renakoni.voicebox.model.cosyvoice.CosyEntry",
+  "entry": "dev.ygkali.voicephone.model.cosyvoice.CosyEntry",
   "code": "tasks.jar",
   "abi": "arm64-v8a",
   "minAppVersionCode": 18,

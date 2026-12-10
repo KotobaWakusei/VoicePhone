@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.renakoni.voicebox.model.cosyvoice"
+    namespace = "dev.ygkali.voicephone.model.cosyvoice"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

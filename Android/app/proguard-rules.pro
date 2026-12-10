@@ -9,6 +9,6 @@
 -dontwarn org.apache.harmony.xnet.provider.jsse.SSLParametersImpl
 
 # The separately compiled packages resolve their API and Kotlin runtime through the parent loader.
--keep class dev.renakoni.voicebox.bridge.** { *; }
--keep class dev.renakoni.voicebox.core.** { *; }
+-keep class dev.ygkali.voicephone.bridge.** { *; }
+-keep class dev.ygkali.voicephone.core.** { *; }
 -keep class kotlin.** { *; }

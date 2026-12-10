@@ -1,0 +1,48 @@
+package dev.ygkali.voicephone
+
+import android.net.Uri
+import android.os.Bundle
+import dev.ygkali.voicephone.bridge.LibraryAction
+import dev.ygkali.voicephone.bridge.ModelRef
+import dev.ygkali.voicephone.bridge.ReferenceExample
+import dev.ygkali.voicephone.bridge.VoiceImport
+
+sealed class VoiceCheckpointSource(val backendId: String, val format: VoiceImport, val action: LibraryAction) {
+    internal abstract fun arguments(name: String): Bundle
+
+    class GptSoVits(val gpt: Uri, val sovits: Uri, val reference: ReferenceExample? = null,
+        val replace: ModelRef? = null, val gptFilename: String = "", val sovitsFilename: String = "",
+        val install: ModelRef? = null, val architectureHint: String? = null) :
+        VoiceCheckpointSource("gptsovits", VoiceImport.CHECKPOINT_PAIR, LibraryAction.IMPORT_PAIR) {
+        override fun arguments(name: String) = referenceArguments(name, reference).apply {
+            require(replace == null || replace.backendId == backendId)
+            require(install == null || install.backendId == backendId && replace == null)
+            putString("first", gpt.toString())
+            putString("second", sovits.toString())
+            putString("id", replace?.modelId)
+            putString("variant", replace?.variant)
+            putString("firstName", gptFilename)
+            putString("secondName", sovitsFilename)
+            putString("newCharacterId", install?.modelId)
+            putString("architectureHint", install?.variant ?: architectureHint)
+        }
+    }
+
+    class Qwen3(val config: Uri, val weights: Uri) :
+        VoiceCheckpointSource("qwen3", VoiceImport.QWEN_SAFETENSORS, LibraryAction.IMPORT_QWEN_CHECKPOINT) {
+        override fun arguments(name: String) = Bundle().apply {
+            putString("name", name)
+            putString("config", config.toString())
+            putString("weights", weights.toString())
+        }
+    }
+}
+
+internal fun referenceArguments(name: String, reference: ReferenceExample?) = Bundle().apply {
+    putString("name", name)
+    reference?.let {
+        putString("reference", it.audioFile.absolutePath)
+        putString("transcript", it.referenceText)
+        putString("language", it.language)
+    }
+}

@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.renakoni.voicebox.model.omnivoice"
+    namespace = "dev.ygkali.voicephone.model.omnivoice"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

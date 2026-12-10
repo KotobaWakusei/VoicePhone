@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.renakoni.voicebox.bridge"
+    namespace = "dev.ygkali.voicephone.bridge"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

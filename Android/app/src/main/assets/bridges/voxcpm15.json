@@ -1,6 +1,6 @@
 {
   "id": "voxcpm15",
-  "entry": "dev.renakoni.voicebox.model.voxcpm15.VoxEntry",
+  "entry": "dev.ygkali.voicephone.model.voxcpm15.VoxEntry",
   "code": "tasks.jar",
   "abi": "arm64-v8a",
   "contract": 1,

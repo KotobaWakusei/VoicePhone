@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.renakoni.voicebox.model.qwen3"
+    namespace = "dev.ygkali.voicephone.model.qwen3"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {
