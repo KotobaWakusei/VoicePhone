@@ -115,5 +115,6 @@ tests/parity/.tmp/
 !Android/model/gptsovits/src/main/assets/official-runtime/*.onnx
 
 # local build artifacts
+*.log
 .gradle-home/
 build-baseline.log
