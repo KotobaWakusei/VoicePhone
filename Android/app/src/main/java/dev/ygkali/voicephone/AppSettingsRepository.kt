@@ -75,6 +75,55 @@ class AppSettingsRepository(
             storage.putInt(KEY_VOCODER_CPU_THREADS, value.coerceAtLeast(AUTO_CPU_THREADS))
         }
 
+    enum class AsrProvider { LOCAL, CLOUD }
+
+    /** Under AsrProvider.LOCAL: streaming zipformer vs whole-utterance SenseVoice. */
+    enum class AsrLocalType { STREAMING, SENSEVOICE }
+
+    var asrLocalType: AsrLocalType
+        get() = AsrLocalType.entries.firstOrNull {
+            it.name == storage.getString(KEY_ASR_LOCAL_TYPE, AsrLocalType.STREAMING.name)
+        } ?: AsrLocalType.STREAMING
+        set(value) { storage.putString(KEY_ASR_LOCAL_TYPE, value.name) }
+
+    var llmApiUrl: String
+        get() = storage.getString(KEY_LLM_API_URL, "")
+        set(value) { storage.putString(KEY_LLM_API_URL, value.trim()) }
+
+    var llmApiKey: String
+        get() = storage.getString(KEY_LLM_API_KEY, "")
+        set(value) { storage.putString(KEY_LLM_API_KEY, value) }
+
+    var llmModel: String
+        get() = storage.getString(KEY_LLM_MODEL, "")
+        set(value) { storage.putString(KEY_LLM_MODEL, value.trim()) }
+
+    var asrProvider: AsrProvider
+        get() = AsrProvider.entries.firstOrNull {
+            it.name == storage.getString(KEY_ASR_PROVIDER, AsrProvider.LOCAL.name)
+        } ?: AsrProvider.LOCAL
+        set(value) { storage.putString(KEY_ASR_PROVIDER, value.name) }
+
+    var asrLocalModelDir: String
+        get() = storage.getString(KEY_ASR_LOCAL_MODEL_DIR, "")
+        set(value) { storage.putString(KEY_ASR_LOCAL_MODEL_DIR, value.trim()) }
+
+    var asrTokensPath: String
+        get() = storage.getString(KEY_ASR_TOKENS_PATH, "")
+        set(value) { storage.putString(KEY_ASR_TOKENS_PATH, value.trim()) }
+
+    var asrCloudUrl: String
+        get() = storage.getString(KEY_ASR_CLOUD_URL, "https://api.openai.com")
+        set(value) { storage.putString(KEY_ASR_CLOUD_URL, value.trim()) }
+
+    var asrCloudKey: String
+        get() = storage.getString(KEY_ASR_CLOUD_KEY, "")
+        set(value) { storage.putString(KEY_ASR_CLOUD_KEY, value) }
+
+    var asrCloudModel: String
+        get() = storage.getString(KEY_ASR_CLOUD_MODEL, "whisper-1")
+        set(value) { storage.putString(KEY_ASR_CLOUD_MODEL, value.trim()) }
+
     private fun cpuThreadSetting(key: String): Int =
         storage.getInt(key, AUTO_CPU_THREADS).coerceAtLeast(AUTO_CPU_THREADS)
 
@@ -111,6 +160,16 @@ class AppSettingsRepository(
         private const val KEY_API_PORT = "api_port"
         private const val KEY_T2S_CPU_THREADS = "t2s_cpu_threads"
         private const val KEY_VOCODER_CPU_THREADS = "vocoder_cpu_threads"
+        private const val KEY_LLM_API_URL = "llm_api_url"
+        private const val KEY_LLM_API_KEY = "llm_api_key"
+        private const val KEY_LLM_MODEL = "llm_model"
+        private const val KEY_ASR_PROVIDER = "asr_provider"
+        private const val KEY_ASR_LOCAL_TYPE = "asr_local_type"
+        private const val KEY_ASR_LOCAL_MODEL_DIR = "asr_local_model_dir"
+        private const val KEY_ASR_TOKENS_PATH = "asr_tokens_path"
+        private const val KEY_ASR_CLOUD_URL = "asr_cloud_url"
+        private const val KEY_ASR_CLOUD_KEY = "asr_cloud_key"
+        private const val KEY_ASR_CLOUD_MODEL = "asr_cloud_model"
         private const val MIN_API_PORT = 1024
         private const val MAX_API_PORT = 65535
         const val AUTO_CPU_THREADS = 0

@@ -140,6 +140,8 @@ afterEvaluate {
 
 dependencies {
     implementation(project(":core"))
+    implementation(files("../libs/sherpa-onnx-2.0.4.aar"))
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
     implementation("org.conscrypt:conscrypt-android:2.5.3")
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")

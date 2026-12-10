@@ -1,6 +1,8 @@
 package dev.ygkali.voicephone.studio
 
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +29,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import dev.ygkali.voicephone.AppSettingsRepository.ThemeMode
+import dev.ygkali.voicephone.AppSettingsRepository.AsrProvider
+import dev.ygkali.voicephone.AppSettingsRepository.AsrLocalType
 import dev.ygkali.voicephone.R
 import dev.ygkali.voicephone.core.DeviceFacts
 import dev.ygkali.voicephone.core.i18n.UiText
@@ -99,6 +104,114 @@ internal fun SettingsPage(vm: StudioViewModel, openAbout: () -> Unit, openProjec
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp))
                 }
             }
+            SettingsGroup(stringResource(R.string.llm_api)) {
+                OutlinedTextField(vm.llmApiUrl, vm::editLlmApiUrl,
+                    label = { Text(stringResource(R.string.llm_url)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                OutlinedTextField(vm.llmApiKey, vm::editLlmApiKey,
+                    label = { Text(stringResource(R.string.llm_key)) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                OutlinedTextField(vm.llmModel, vm::editLlmModel,
+                    label = { Text(stringResource(R.string.llm_model)) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { vm.saveLlmSettings(); vm.testLlmEndpoint() },
+                        enabled = !vm.llmTestBusy) {
+                        if (vm.llmTestBusy) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.llm_test))
+                        }
+                    }
+                    vm.llmTestResult?.let { result ->
+                        Text(result.resolve(resources), style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            SettingsGroup(stringResource(R.string.asr_settings)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = vm.asrProvider == AsrProvider.LOCAL,
+                        onClick = { vm.changeAsrProvider(AsrProvider.LOCAL) },
+                        label = { Text(stringResource(R.string.asr_provider_local)) })
+                    FilterChip(selected = vm.asrProvider == AsrProvider.CLOUD,
+                        onClick = { vm.changeAsrProvider(AsrProvider.CLOUD) },
+                        label = { Text(stringResource(R.string.asr_provider_cloud)) })
+                }
+                if (vm.asrProvider == AsrProvider.LOCAL) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = vm.asrLocalType == AsrLocalType.STREAMING,
+                            onClick = { vm.changeAsrLocalType(AsrLocalType.STREAMING) },
+                            label = { Text(stringResource(R.string.asr_local_streaming)) })
+                        FilterChip(selected = vm.asrLocalType == AsrLocalType.SENSEVOICE,
+                            onClick = { vm.changeAsrLocalType(AsrLocalType.SENSEVOICE) },
+                            label = { Text(stringResource(R.string.asr_local_sensevoice)) })
+                    }
+                    OutlinedTextField(vm.asrLocalModelDir, vm::editAsrLocalModelDir,
+                        label = { Text(stringResource(R.string.asr_local_model_dir)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp))
+                    OutlinedTextField(vm.asrTokensPath, vm::editAsrTokensPath,
+                        label = { Text(stringResource(R.string.asr_tokens_path)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                } else {
+                    OutlinedTextField(vm.asrCloudUrl, vm::editAsrCloudUrl,
+                        label = { Text(stringResource(R.string.asr_cloud_url)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp))
+                    OutlinedTextField(vm.asrCloudKey, vm::editAsrCloudKey,
+                        label = { Text(stringResource(R.string.llm_key)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                    OutlinedTextField(vm.asrCloudModel, vm::editAsrCloudModel,
+                        label = { Text(stringResource(R.string.asr_cloud_model)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                }
+                TextButton(onClick = vm::saveAsrSettings,
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                    Text(stringResource(R.string.asr_save))
+                }
+            }
+            SettingsGroup(stringResource(R.string.llm_api)) {
+                CallAssistantSection(vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallAssistantSection(vm: StudioViewModel) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> vm.onMicPermissionResult(granted) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (vm.callActive) {
+                    vm.stopCall()
+                } else {
+                    vm.saveLlmSettings(); vm.saveAsrSettings()
+                    if (vm.asrProvider == AsrProvider.LOCAL &&
+                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        permission.launch(android.Manifest.permission.RECORD_AUDIO)
+                    } else {
+                        vm.startCall()
+                    }
+                }
+            }) {
+                Text(stringResource(if (vm.callActive) R.string.call_stop else R.string.call_start))
+            }
+            Text(vm.callState?.resolve(resources).orEmpty(),
+                style = MaterialTheme.typography.bodyMedium)
+        }
+        vm.callLastReply?.let { reply ->
+            Text(reply, style = MaterialTheme.typography.bodySmall, maxLines = 4)
         }
     }
 }

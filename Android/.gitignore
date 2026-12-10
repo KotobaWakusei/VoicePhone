@@ -17,3 +17,6 @@ local.properties
 /app/build
 /app/src/main/assets/models/*
 !/app/src/main/assets/models/.gitkeep
+
+# sherpa-onnx ASR runtime: track the AAR despite the global *.aar rule
+!libs/sherpa-onnx-2.0.4.aar

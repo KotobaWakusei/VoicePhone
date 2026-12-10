@@ -56,6 +56,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ygkali.voicephone.AppSettingsRepository
 import dev.ygkali.voicephone.AppSettingsRepository.AccelerationMode
+import dev.ygkali.voicephone.AppSettingsRepository.AsrProvider
 import dev.ygkali.voicephone.gptResourceStatus
 import dev.ygkali.voicephone.BackendServiceListener
 import dev.ygkali.voicephone.BackendServiceState
@@ -246,6 +247,22 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     var apiEnabled by mutableStateOf(settings.apiEnabled); private set
     var apiPort by mutableStateOf(settings.apiPort.toString()); private set
     var apiPortError by mutableStateOf<UiText?>(null); private set
+
+    // LLM API settings (M1 call loop).
+    var llmApiUrl by mutableStateOf(settings.llmApiUrl); private set
+    var llmApiKey by mutableStateOf(settings.llmApiKey); private set
+    var llmModel by mutableStateOf(settings.llmModel); private set
+    var llmTestBusy by mutableStateOf(false); private set
+    var llmTestResult by mutableStateOf<UiText?>(null); private set
+
+    // ASR settings (local sherpa-onnx or cloud OpenAI-compatible).
+    var asrProvider by mutableStateOf(settings.asrProvider); private set
+    var asrLocalType by mutableStateOf(settings.asrLocalType); private set
+    var asrLocalModelDir by mutableStateOf(settings.asrLocalModelDir); private set
+    var asrTokensPath by mutableStateOf(settings.asrTokensPath); private set
+    var asrCloudUrl by mutableStateOf(settings.asrCloudUrl); private set
+    var asrCloudKey by mutableStateOf(settings.asrCloudKey); private set
+    var asrCloudModel by mutableStateOf(settings.asrCloudModel); private set
 
     val audio = AudioPreview(app, { preview = it }, { notify(UiText(R.string.audio_play_failed)) })
     private val streamAudio = StreamingPlayback(app, viewModelScope, { streamPreview = it }) { error ->
@@ -1592,6 +1609,60 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun clearGenerationError() { generationError = null }
     fun clearPortError() { apiPortError = null }
 
+    fun editLlmApiUrl(value: String) { llmApiUrl = value }
+    fun editLlmApiKey(value: String) { llmApiKey = value }
+    fun editLlmModel(value: String) { llmModel = value }
+    fun saveLlmSettings() {
+        settings.llmApiUrl = llmApiUrl
+        settings.llmApiKey = llmApiKey
+        settings.llmModel = llmModel
+    }
+
+    fun clearLlmTestResult() { llmTestResult = null }
+
+    fun testLlmEndpoint() {
+        if (llmTestBusy) return
+        val url = llmApiUrl.trim()
+        val model = llmModel.trim()
+        if (url.isBlank() || model.isBlank()) { llmTestResult = UiText(R.string.llm_test_invalid); return }
+        llmTestBusy = true
+        llmTestResult = null
+        viewModelScope.launch {
+            val reply = withContext(Dispatchers.IO) {
+                runCatching { dev.ygkali.voicephone.llm.LlmClient.testEndpoint(url, llmApiKey, model) }
+            }
+            llmTestBusy = false
+            llmTestResult = reply.fold(
+                onSuccess = { text ->
+                    settings.llmApiUrl = url; settings.llmApiKey = llmApiKey; settings.llmModel = model
+                    UiText(R.string.llm_test_ok, text.take(40))
+                },
+                onFailure = { UiText(R.string.llm_test_failed, (it.message ?: "error").take(120)) },
+            )
+        }
+    }
+
+    fun changeAsrProvider(value: AppSettingsRepository.AsrProvider) {
+        asrProvider = value
+        settings.asrProvider = value
+    }
+    fun changeAsrLocalType(value: AppSettingsRepository.AsrLocalType) {
+        asrLocalType = value
+        settings.asrLocalType = value
+    }
+    fun editAsrLocalModelDir(value: String) { asrLocalModelDir = value }
+    fun editAsrTokensPath(value: String) { asrTokensPath = value }
+    fun editAsrCloudUrl(value: String) { asrCloudUrl = value }
+    fun editAsrCloudKey(value: String) { asrCloudKey = value }
+    fun editAsrCloudModel(value: String) { asrCloudModel = value }
+    fun saveAsrSettings() {
+        settings.asrLocalModelDir = asrLocalModelDir
+        settings.asrTokensPath = asrTokensPath
+        settings.asrCloudUrl = asrCloudUrl
+        settings.asrCloudKey = asrCloudKey
+        settings.asrCloudModel = asrCloudModel
+    }
+
     private fun deleteSavedReference(path: String) {
         val recording = File(path)
         if (recording.parentFile != referenceRoot) return
@@ -1621,6 +1692,99 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         service?.removeListener(listener)
         if (bound) app.unbindService(connection)
         audio.close()
+        stopCall()
+    }
+
+    // ---- M1 call assistant (ASR -> LLM -> TTS) ----
+
+    var callActive by mutableStateOf(false); private set
+    var callState by mutableStateOf<UiText?>(null); private set
+    var callLastReply by mutableStateOf<String?>(null); private set
+    private var callSession: dev.ygkali.voicephone.call.CallSession? = null
+    private var callStartRequested = false
+
+    fun startCall() {
+        if (callActive || callSession != null) return
+        callStartRequested = true
+        launchCallSession()
+    }
+
+    private fun launchCallSession() {
+        if (!callStartRequested) return
+        val requestFactory: (dev.ygkali.voicephone.bridge.GenerationRequest) -> InferResult = { generation ->
+            val backend = if (ExecutionBackend.WEBGPU in availableBackends) ExecutionBackend.WEBGPU
+                else ExecutionBackend.CPU
+            service?.inferBlocking(backend, generation, 5L * 60 * 1000)
+                ?: InferResult.Error("Speech service is not connected.", "BACKEND_UNAVAILABLE")
+        }
+        val stateTexts = mapOf(
+            dev.ygkali.voicephone.call.CallSession.Listeners.State.LISTENING to UiText(R.string.call_state_listening),
+            dev.ygkali.voicephone.call.CallSession.Listeners.State.THINKING to UiText(R.string.call_state_thinking),
+            dev.ygkali.voicephone.call.CallSession.Listeners.State.SPEAKING to UiText(R.string.call_state_speaking),
+        )
+        val listeners = object : dev.ygkali.voicephone.call.CallSession.Listeners {
+            override fun onAsrFinal(text: String) { callLastReply = null }
+            override fun onLlmReply(text: String) { callLastReply = text }
+            override fun onTtsDone(success: Boolean) {
+                callState = UiText(R.string.call_state_listening)
+            }
+            override fun onError(message: String) {
+                callState = UiText.literal(message)
+            }
+            override fun onStateChanged(state: dev.ygkali.voicephone.call.CallSession.Listeners.State) {
+                callState = stateTexts[state]
+            }
+        }
+        val session = dev.ygkali.voicephone.call.CallSession(
+            context = app,
+            llmUrl = llmApiUrl, llmKey = llmApiKey, llmModel = llmModel,
+            asrProvider = when (asrProvider) {
+                AsrProvider.LOCAL -> dev.ygkali.voicephone.call.CallSession.Provider.LOCAL
+                AsrProvider.CLOUD -> dev.ygkali.voicephone.call.CallSession.Provider.CLOUD
+            },
+            asrLocalType = when (asrLocalType) {
+                AppSettingsRepository.AsrLocalType.SENSEVOICE ->
+                    dev.ygkali.voicephone.call.CallSession.LocalType.SENSEVOICE
+                AppSettingsRepository.AsrLocalType.STREAMING ->
+                    dev.ygkali.voicephone.call.CallSession.LocalType.STREAMING
+            },
+            asrLocalModelDir = asrLocalModelDir,
+            asrLocalTokensPath = asrTokensPath,
+            asrCloudUrl = asrCloudUrl, asrCloudKey = asrCloudKey, asrCloudModel = asrCloudModel,
+            request = requestFactory,
+            ttsRequestFactory = { text ->
+                val voice = selectedVoice
+                val model = voice?.let { modelFor(it) }
+                    ?: throw IllegalStateException("No voice selected for TTS")
+                val language = creationSettings.defaultOptions().getOrDefault("language", "")
+                GenerationRequest(
+                    characterModel = model,
+                    language = language,
+                    synthesisText = text,
+                    referenceAudioPath = voice.audioPath,
+                    referenceText = voice.transcript,
+                    options = emptyMap(),
+                )
+            },
+            listeners = listeners,
+        )
+        callSession = session
+        callActive = true
+        callState = UiText(R.string.call_state_listening)
+        session.start()
+    }
+
+    fun stopCall() {
+        callStartRequested = false
+        callSession?.close()
+        callSession = null
+        callActive = false
+        callState = null
+    }
+
+    fun onMicPermissionResult(granted: Boolean) {
+        if (granted) startCall()
+        else callState = UiText(R.string.call_error_permission)
     }
 }
 

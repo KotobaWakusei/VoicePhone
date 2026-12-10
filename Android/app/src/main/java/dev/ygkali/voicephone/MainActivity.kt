@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dev.ygkali.voicephone.asr.VoicePhoneContextHolder.init(applicationContext)
         enableEdgeToEdge()
         window.isNavigationBarContrastEnforced = false
         studio = ViewModelProvider(this)[StudioViewModel::class.java]
