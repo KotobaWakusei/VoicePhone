@@ -50,7 +50,7 @@ val verifyReleaseSigningMaterial = tasks.register<VerifyReleaseSigningMaterialTa
 }
 
 android {
-    namespace = "dev.ygkali.voicephone"
+    namespace = "dev.ygkali.vocalchat"
     ndkVersion = "28.2.13676358"
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/licenseAssets").get().asFile)
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/gptResourceAssets").get().asFile)
@@ -63,7 +63,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.ygkali.voicephone"
+        applicationId = "dev.ygkali.vocalchat"
         minSdk = 30
         targetSdk = 36
         versionCode = providers.gradleProperty("voicephoneVersionCode").get().toInt()

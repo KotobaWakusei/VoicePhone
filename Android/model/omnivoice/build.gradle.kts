@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.ygkali.voicephone.model.omnivoice"
+    namespace = "dev.ygkali.vocalchat.model.omnivoice"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

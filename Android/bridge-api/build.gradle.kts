@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.ygkali.voicephone.bridge"
+    namespace = "dev.ygkali.vocalchat.bridge"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

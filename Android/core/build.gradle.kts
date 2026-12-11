@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.ygkali.voicephone.core"
+    namespace = "dev.ygkali.vocalchat.core"
     compileSdk = 37
     ndkVersion = "28.2.13676358"
     externalNativeBuild {

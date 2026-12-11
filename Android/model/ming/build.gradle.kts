@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.ygkali.voicephone.model.ming"
+    namespace = "dev.ygkali.vocalchat.model.ming"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

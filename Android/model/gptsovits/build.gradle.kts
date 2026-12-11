@@ -13,7 +13,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.ygkali.voicephone.model.gptsovits"
+    namespace = "dev.ygkali.vocalchat.model.gptsovits"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
     ndkVersion = "28.2.13676358"

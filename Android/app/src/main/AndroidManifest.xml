@@ -47,7 +47,7 @@
                 android:resource="@xml/audio_paths" />
         </provider>
 
-        <service android:name="dev.ygkali.voicephone.core.BackendWorkerService" android:exported="false" android:process=":backend" />
+        <service android:name="dev.ygkali.vocalchat.core.BackendWorkerService" android:exported="false" android:process=":backend" />
 
         <service
             android:name=".VoiceBoxBackendService"

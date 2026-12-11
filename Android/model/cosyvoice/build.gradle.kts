@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.ygkali.voicephone.model.cosyvoice"
+    namespace = "dev.ygkali.vocalchat.model.cosyvoice"
     compileSdk = 37
     defaultConfig { minSdk = 30 }
     compileOptions {

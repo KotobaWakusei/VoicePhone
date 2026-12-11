@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.ygkali.voicephone.model.voxcpm15"
+    namespace = "dev.ygkali.vocalchat.model.voxcpm15"
     compileSdk = 37
     defaultConfig { minSdk = 31 }
     compileOptions {

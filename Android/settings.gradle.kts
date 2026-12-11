@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "VoicePhone"
+rootProject.name = "VocalChat"
 include(":app", ":bridge-api", ":core", ":model:gptsovits", ":model:ming", ":model:qwen3", ":model:voxcpm15", ":model:cosyvoice", ":model:omnivoice")
