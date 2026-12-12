@@ -1,0 +1,22 @@
+# llama.cpp 裁剪：只保留编译核心（ggml/src/include/cmake/vendor），排除数据/文档/工具/测试/未启用后端
+/models/
+/docs/
+/ui/
+/tools/
+/tests/
+/benches/
+/common/
+/conversion/
+/examples/
+/scripts/
+/gguf-py/
+/media/
+/skills/
+/ci/
+/app/
+/pocs/
+/requirements/
+*.py
+*.sh
+*.nix
+mypy.ini
