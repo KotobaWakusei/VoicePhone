@@ -593,4 +593,13 @@
     <string name="call_mute">Mute</string>
     <string name="call_unmute">Unmute</string>
     <string name="call_hangup">Hang up</string>
+    <!-- Settings: per-switch / per-group explanations (SettingsPage.kt) -->
+    <string name="gpu_acceleration_support">Speeds up synthesis with WebGPU. Turn off to force CPU-only inference.</string>
+    <string name="device_acceleration_support">Adds on-device NPU (Hexagon) acceleration on top of the GPU. Requires GPU acceleration.</string>
+    <string name="local_api_support">Runs a loopback-only HTTP service on this phone so other local apps can request speech synthesis.</string>
+    <string name="call_assistant">Call assistant</string>
+    <string name="call_assistant_description">A hands-free loop on this phone: speech recognition listens, the LLM API replies, and the current voice speaks it aloud.</string>
+    <string name="llm_api_description">Used by the call assistant, and as the cloud fallback for chat replies when the on-device model is unavailable.</string>
+    <string name="asr_provider_description">How the call listens to you: on-device models work offline; cloud APIs need network and a key.</string>
+    <string name="settings_advanced">Advanced</string>
 </resources>

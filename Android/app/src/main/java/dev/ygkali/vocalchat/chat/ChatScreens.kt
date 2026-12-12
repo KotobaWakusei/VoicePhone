@@ -9,15 +9,29 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +47,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +55,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
@@ -72,15 +88,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
@@ -132,36 +153,43 @@ fun SessionsPage(
         },
         floatingActionButton = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (fabsOpen) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("新建单聊", color = InkDark, style = MaterialTheme.typography.labelMedium)
-                        FloatingActionButton(
-                            onClick = {
-                                fabsOpen = false
-                                showNewSingle = true
-                            },
-                            containerColor = ItemBg,
-                            contentColor = InkDark,
-                            modifier = Modifier.size(44.dp),
-                        ) { Icon(Icons.Outlined.Person, "新建单聊") }
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("新建群聊", color = InkDark, style = MaterialTheme.typography.labelMedium)
-                        FloatingActionButton(
-                            onClick = {
-                                fabsOpen = false
-                                showNewGroup = true
-                            },
-                            containerColor = ItemBg,
-                            contentColor = InkDark,
-                            modifier = Modifier.size(44.dp),
-                        ) { Icon(Icons.Filled.Add, "新建群聊") }
+                // 子 FAB 菜单：淡入 + 纵向展开，收起时收缩回主键
+                AnimatedVisibility(
+                    visible = fabsOpen,
+                    enter = fadeIn(tween(160)) + expandVertically(tween(220, easing = LinearOutSlowInEasing)),
+                    exit = shrinkVertically(tween(160)) + fadeOut(tween(140)),
+                ) {
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("新建单聊", color = InkDark, style = MaterialTheme.typography.labelMedium)
+                            FloatingActionButton(
+                                onClick = {
+                                    fabsOpen = false
+                                    showNewSingle = true
+                                },
+                                containerColor = ItemBg,
+                                contentColor = InkDark,
+                                modifier = Modifier.size(44.dp),
+                            ) { Icon(Icons.Outlined.Person, "新建单聊") }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("新建群聊", color = InkDark, style = MaterialTheme.typography.labelMedium)
+                            FloatingActionButton(
+                                onClick = {
+                                    fabsOpen = false
+                                    showNewGroup = true
+                                },
+                                containerColor = ItemBg,
+                                contentColor = InkDark,
+                                modifier = Modifier.size(44.dp),
+                            ) { Icon(Icons.Filled.Add, "新建群聊") }
+                        }
                     }
                 }
                 FloatingActionButton(
@@ -182,8 +210,11 @@ fun SessionsPage(
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(chat.sessions, key = { it.id }) { s ->
-                SessionItem(chat, s, onOpenMemory)
+            itemsIndexed(chat.sessions, key = { _, s -> s.id }) { index, s ->
+                // 首次进按序错落滑入，滚动回来不重播（StaggerIn 内部 rememberSaveable）
+                StaggerIn(index, modifier = Modifier.animateItem()) {
+                    SessionItem(chat, s, onOpenMemory)
+                }
             }
         }
     }
@@ -205,11 +236,22 @@ private fun SessionItem(chat: ChatViewModel, s: Session, onOpenMemory: (String) 
     var menuOpen by remember { mutableStateOf(false) }
     // 长按菜单「进入角色记忆页」的目标角色：单聊=该角色；群聊=第一位角色
     val memoryPid = firstPersona?.id
+    // 按压时整卡轻微缩放，替代生硬的瞬时反馈
+    val pressInteraction = remember { MutableInteractionSource() }
+    val pressed by pressInteraction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "sessionPress")
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .shadow(2.dp, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(ItemBg)
-            .combinedClickable(onClick = { chat.openSession(s.id) }, onLongClick = { menuOpen = true })
+            .combinedClickable(
+                interactionSource = pressInteraction,
+                indication = LocalIndication.current,
+                onClick = { chat.openSession(s.id) },
+                onLongClick = { menuOpen = true },
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -249,6 +291,20 @@ private fun SessionItem(chat: ChatViewModel, s: Session, onOpenMemory: (String) 
             Text(time, style = MaterialTheme.typography.labelSmall, color = InkSoft)
         }
     }
+}
+
+/** 列表项首次进场：fadeIn + 轻微上滑，index*40ms 错落（封顶 400ms）；rememberSaveable 保证滚动回来不重播。 */
+@Composable
+internal fun StaggerIn(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    var entered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val delayMs = (index * 40).coerceAtMost(400)
+    AnimatedVisibility(
+        visible = entered,
+        modifier = modifier,
+        enter = fadeIn(tween(260, delayMillis = delayMs)) +
+            slideInVertically(tween(320, delayMillis = delayMs, easing = LinearOutSlowInEasing)) { it / 3 },
+    ) { content() }
 }
 
 @Composable
@@ -350,6 +406,8 @@ fun ChatThreadPage(
     var recording by remember { mutableStateOf(false) }
     var recordSecs by remember { mutableIntStateOf(0) }
     var playingPath by remember { mutableStateOf<String?>(null) }
+    // 页面打开时已存在的消息视为历史，不播进场动画；之后新增的才淡入上滑
+    val initialMessageIds = remember { chat.messages.map { it.id }.toHashSet() }
     val context = LocalContext.current
     val recordPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -409,7 +467,12 @@ fun ChatThreadPage(
         },
         bottomBar = {
             Column {
-                if (chat.isReplying) TypingDots()
+                // 「正在输入」提示：淡入展开 / 收起，避免生硬跳变
+                AnimatedVisibility(
+                    visible = chat.isReplying,
+                    enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                    exit = shrinkVertically(tween(160)) + fadeOut(tween(140)),
+                ) { TypingDots() }
                 InputBar(
                     input = input,
                     onInput = { input = it },
@@ -454,15 +517,25 @@ fun ChatThreadPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(chat.messages, key = { it.id }) { m ->
-                MessageRow(
-                    chat = chat,
-                    m = m,
-                    group = session?.isGroup == true,
-                    playing = m.voicePath != null && playingPath == m.voicePath,
-                    onTogglePlay = { path ->
-                        playingPath = if (chat.voicePlayer?.toggle(path) == true) path else null
-                    },
-                )
+                // 新消息淡入上滑；历史消息直接显示不重播；animateItem 让插入/移动顺滑
+                var shown by rememberSaveable { mutableStateOf(m.id in initialMessageIds) }
+                LaunchedEffect(Unit) { shown = true }
+                AnimatedVisibility(
+                    visible = shown,
+                    modifier = Modifier.animateItem(),
+                    enter = fadeIn(tween(220)) +
+                        slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 4 },
+                ) {
+                    MessageRow(
+                        chat = chat,
+                        m = m,
+                        group = session?.isGroup == true,
+                        playing = m.voicePath != null && playingPath == m.voicePath,
+                        onTogglePlay = { path ->
+                            playingPath = if (chat.voicePlayer?.toggle(path) == true) path else null
+                        },
+                    )
+                }
             }
         }
     }
@@ -499,7 +572,11 @@ private fun MessageRow(
             }
             Box {
                 Column(
-                    Modifier.clip(RoundedCornerShape(14.dp))
+                    // 不对称圆角：收尾的小圆角贴向发言者一侧，气泡更有方向感
+                    Modifier.clip(
+                        if (m.isMine) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
+                        else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
+                    )
                         .background(bubbleColor)
                         .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
                 ) {
@@ -543,11 +620,16 @@ private fun VoiceContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // 播放键按压回缩，替代瞬时点击
+        val playInteraction = remember { MutableInteractionSource() }
+        val playPressed by playInteraction.collectIsPressedAsState()
+        val playScale by animateFloatAsState(if (playPressed) 0.85f else 1f, label = "playPress")
         Box(
             Modifier.size(30.dp)
+                .graphicsLayer { scaleX = playScale; scaleY = playScale }
                 .clip(CircleShape)
                 .background(tint.copy(alpha = if (mine) 0.25f else 0.12f))
-                .clickable(onClick = onToggle),
+                .clickable(interactionSource = playInteraction, indication = null, onClick = onToggle),
             contentAlignment = Alignment.Center,
         ) {
             if (playing) {
@@ -556,22 +638,49 @@ private fun VoiceContent(
                 Icon(Icons.Filled.PlayArrow, "播放", tint = tint, modifier = Modifier.size(18.dp))
             }
         }
-        Waveform(path, tint)
+        Waveform(path, tint, active = playing)
         Text("${durationSec}″", color = tint, style = MaterialTheme.typography.labelMedium)
     }
 }
 
 @Composable
-private fun Waveform(seed: String, tint: Color) {
+private fun Waveform(seed: String, tint: Color, active: Boolean) {
     val heights = remember(seed) {
         val r = Random(seed.hashCode())
         List(8) { r.nextInt(8, 26) }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        heights.forEach { h ->
-            Box(Modifier.width(3.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(tint))
+        heights.forEachIndexed { i, h ->
+            // 播放中才呼吸：相位由 seed+下标错开、幅度小不晃眼；静态列表保持安静
+            val phase = (seed.hashCode() * 31 + i * 137).mod(880)
+            WaveBar(h.dp, phase, tint, active)
         }
     }
+}
+
+@Composable
+private fun WaveBar(height: Dp, phaseMs: Int, tint: Color, active: Boolean) {
+    if (!active) {
+        WaveBarBox(height, tint)
+        return
+    }
+    val breath = rememberInfiniteTransition(label = "wavebar")
+    val scale by breath.animateFloat(
+        initialValue = 0.72f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(880, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+            initialStartOffset = StartOffset(phaseMs),
+        ),
+        label = "breath",
+    )
+    WaveBarBox(height * scale, tint)
+}
+
+@Composable
+private fun WaveBarBox(height: Dp, tint: Color) {
+    Box(Modifier.width(3.dp).height(height).clip(RoundedCornerShape(2.dp)).background(tint))
 }
 
 @Composable
@@ -614,16 +723,73 @@ private fun InputBar(
                     ),
                 )
             }
-            Box(
-                Modifier.size(46.dp)
-                    .clip(CircleShape)
-                    .background(if (recording) RecRed else Purple)
-                    .clickable(onClick = onMic),
-                contentAlignment = Alignment.Center,
+            // 发送键：有文字且非录音时淡入展开，按压缩放反馈
+            AnimatedVisibility(
+                visible = !recording && input.isNotBlank(),
+                enter = fadeIn(tween(150)) + expandHorizontally(tween(200)),
+                exit = shrinkHorizontally(tween(180)) + fadeOut(tween(120)),
             ) {
-                if (recording) StopGlyph(Color.White, Modifier.size(15.dp)) else MicGlyph(Color.White, Modifier.size(24.dp))
+                val sendInteraction = remember { MutableInteractionSource() }
+                val sendPressed by sendInteraction.collectIsPressedAsState()
+                val sendScale by animateFloatAsState(if (sendPressed) 0.88f else 1f, label = "sendPress")
+                Box(
+                    Modifier.size(40.dp)
+                        .graphicsLayer { scaleX = sendScale; scaleY = sendScale }
+                        .clip(CircleShape)
+                        .background(Purple)
+                        .clickable(interactionSource = sendInteraction, indication = null, onClick = onSend),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, "发送", tint = Color.White, modifier = Modifier.size(20.dp))
+                }
             }
+            MicButton(recording, onMic)
         }
+    }
+}
+
+/** 麦克风键：按压 0.9 缩放；录音时外圈红光环呼吸（drawBehind 在裁剪之前，光圈可溢出按钮边界）。 */
+@Composable
+private fun MicButton(recording: Boolean, onMic: () -> Unit) {
+    if (recording) {
+        val pulse = rememberInfiniteTransition(label = "recPulse")
+        val ringScale by pulse.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.45f,
+            animationSpec = infiniteRepeatable(tween(1100, easing = LinearOutSlowInEasing)),
+            label = "ringScale",
+        )
+        val ringAlpha by pulse.animateFloat(
+            initialValue = 0.4f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(tween(1100, easing = LinearOutSlowInEasing)),
+            label = "ringAlpha",
+        )
+        MicButtonContent(recording, ringScale, ringAlpha, onMic)
+    } else {
+        MicButtonContent(recording, 1f, 0f, onMic)
+    }
+}
+
+@Composable
+private fun MicButtonContent(recording: Boolean, ringScale: Float, ringAlpha: Float, onMic: () -> Unit) {
+    val micInteraction = remember { MutableInteractionSource() }
+    val micPressed by micInteraction.collectIsPressedAsState()
+    val micScale by animateFloatAsState(if (micPressed) 0.9f else 1f, label = "micPress")
+    Box(
+        Modifier.size(46.dp)
+            .drawBehind {
+                if (recording && ringAlpha > 0f) {
+                    drawCircle(RecRed.copy(alpha = ringAlpha), radius = size.minDimension / 2f * ringScale)
+                }
+            }
+            .graphicsLayer { scaleX = micScale; scaleY = micScale }
+            .clip(CircleShape)
+            .background(if (recording) RecRed else Purple)
+            .clickable(interactionSource = micInteraction, indication = null, onClick = onMic),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (recording) StopGlyph(Color.White, Modifier.size(15.dp)) else MicGlyph(Color.White, Modifier.size(24.dp))
     }
 }
 
@@ -641,14 +807,28 @@ private fun TypingDots() {
                 animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse, initialStartOffset = StartOffset(i * 220)),
                 label = "dot$i",
             )
-            Box(Modifier.size(8.dp).clip(CircleShape).background(Purple.copy(alpha = alpha)))
+            // 与透明度同拍同错落的小幅上跳，三点错落跳动
+            val jump by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse, initialStartOffset = StartOffset(i * 220)),
+                label = "jump$i",
+            )
+            Box(
+                Modifier.size(8.dp)
+                    .graphicsLayer { translationY = -jump * 3.dp.toPx() }
+                    .clip(CircleShape)
+                    .background(Purple.copy(alpha = alpha)),
+            )
         }
     }
 }
 
 @Composable
 private fun InitialAvatar(label: String, bg: Color, size: Dp, style: TextStyle = MaterialTheme.typography.titleMedium) {
-    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+    // 同色系对角渐变：左上提亮、右下压暗，纯色头像更有温度
+    val brush = remember(bg) { Brush.linearGradient(listOf(shade(bg, 1.10f), shade(bg, 0.82f))) }
+    Box(Modifier.size(size).clip(CircleShape).background(brush), contentAlignment = Alignment.Center) {
         Text(
             if (label.isEmpty()) "·" else label.take(1),
             color = Color.White,
@@ -706,6 +886,15 @@ private fun rememberErrorSnackbar(chat: ChatViewModel): SnackbarHostState {
     }
     return state
 }
+
+/** 同色系明暗：按系数缩放 RGB（>1 提亮，<1 压暗），保持色相。 */
+private fun shade(c: Color, factor: Float): Color =
+    Color(
+        (c.red * factor).coerceIn(0f, 1f),
+        (c.green * factor).coerceIn(0f, 1f),
+        (c.blue * factor).coerceIn(0f, 1f),
+        c.alpha,
+    )
 
 private fun formatTime(ts: Long): String {
     if (ts <= 0L) return ""

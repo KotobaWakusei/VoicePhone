@@ -588,4 +588,13 @@
     <string name="call_mute">静音</string>
     <string name="call_unmute">取消静音</string>
     <string name="call_hangup">挂断</string>
+    <!-- 设置页：每个开关/分组的「人话」解释（SettingsPage.kt） -->
+    <string name="gpu_acceleration_support">开启后用 WebGPU 加速合成推理，速度更快；关闭则只用 CPU。</string>
+    <string name="device_acceleration_support">在 GPU 之上启用设备 NPU（Hexagon）加速，需先开启 GPU 加速。</string>
+    <string name="local_api_support">在本机开启仅限本机访问的 HTTP 接口，供本机上的其他应用调用语音合成。</string>
+    <string name="call_assistant">通话助手</string>
+    <string name="call_assistant_description">在本机运行的免提对话回路：语音识别听你说话，LLM 生成回复，再用当前音色朗读。</string>
+    <string name="llm_api_description">供通话助手使用；本地聊天模型不可用时，也作为聊天回复的云端兜底。</string>
+    <string name="asr_provider_description">通话时「听」的方式：本地模型离线可用，云端 API 需联网并填密钥。</string>
+    <string name="settings_advanced">高级</string>
 </resources>

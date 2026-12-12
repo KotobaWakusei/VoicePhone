@@ -3,11 +3,20 @@ package dev.ygkali.vocalchat.studio
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -19,13 +28,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,7 +78,8 @@ internal fun SettingsPage(vm: StudioViewModel, openAbout: () -> Unit, openProjec
             }
             SettingsGroup(stringResource(R.string.settings_acceleration)) {
                 SettingsSwitch(stringResource(R.string.gpu_acceleration), vm.gpuEnabled,
-                    vm::setGpu, enabled = !vm.busy)
+                    vm::setGpu, enabled = !vm.busy,
+                    detail = stringResource(R.string.gpu_acceleration_support))
                 val context = LocalContext.current
                 val device = remember(context) { DeviceFacts.read(context) }
                 val hexagon by produceState<Int?>(null) {
@@ -84,27 +95,16 @@ internal fun SettingsPage(vm: StudioViewModel, openAbout: () -> Unit, openProjec
                 val deviceDetail = listOfNotNull(npuStatus, platform, architecture).joinToString(" · ")
                 SettingsSwitch(stringResource(R.string.device_acceleration), vm.deviceAccelerationEnabled,
                     vm::setDeviceAcceleration, enabled = vm.canUseDeviceAcceleration && !vm.busy,
-                    detail = deviceDetail.ifEmpty { null })
+                    detail = listOf(stringResource(R.string.device_acceleration_support), deviceDetail)
+                        .filter { it.isNotBlank() }.joinToString("\n"))
             }
             SettingsGroup(stringResource(R.string.settings_local_service)) {
                 SettingsSwitch(stringResource(R.string.local_api), vm.apiEnabled, vm::setApi,
-                    detail = if (vm.apiEnabled) stringResource(R.string.local_api_description) else null)
-                if (vm.apiEnabled) {
-                    OutlinedTextField(vm.apiPort, vm::editPort, label = { Text(stringResource(R.string.port)) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = vm.apiPortError != null,
-                        trailingIcon = {
-                            IconButton(onClick = vm::applyPort) {
-                                Icon(Icons.Default.Check, stringResource(R.string.save_port), Modifier.size(20.dp))
-                            }
-                        },
-                        supportingText = vm.apiPortError?.let { error -> ({
-                            DismissErrorAfterTimeout(error, vm::clearPortError)
-                            Text(error.resolve(resources))
-                        }) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp))
-                }
+                    detail = stringResource(R.string.local_api_support))
+                AdvancedPortSection(vm)
             }
             SettingsGroup(stringResource(R.string.llm_api)) {
+                GroupDescription(stringResource(R.string.llm_api_description))
                 OutlinedTextField(vm.llmApiUrl, vm::editLlmApiUrl,
                     label = { Text(stringResource(R.string.llm_url)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -132,6 +132,7 @@ internal fun SettingsPage(vm: StudioViewModel, openAbout: () -> Unit, openProjec
                 }
             }
             SettingsGroup(stringResource(R.string.asr_settings)) {
+                GroupDescription(stringResource(R.string.asr_provider_description))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = vm.asrProvider == AsrProvider.LOCAL,
@@ -174,10 +175,52 @@ internal fun SettingsPage(vm: StudioViewModel, openAbout: () -> Unit, openProjec
                     Text(stringResource(R.string.asr_save))
                 }
             }
-            SettingsGroup(stringResource(R.string.llm_api)) {
+            SettingsGroup(stringResource(R.string.call_assistant)) {
+                GroupDescription(stringResource(R.string.call_assistant_description))
                 CallAssistantSection(vm)
             }
         }
+    }
+}
+
+/** 卡片顶部的「人话」说明：这条设置组是干什么的。 */
+@Composable
+private fun GroupDescription(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp))
+}
+
+/** 本地 API 端口这类高级项：默认收起，点「高级」展开。 */
+@Composable
+private fun AdvancedPortSection(vm: StudioViewModel) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val resources = LocalResources.current
+    val chevron by animateFloatAsState(if (expanded) 180f else 0f, label = "advanced_chevron")
+    Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.heightIn(min = 48.dp)
+        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.settings_advanced), Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Default.ArrowDropDown, null,
+            Modifier.size(20.dp).rotate(chevron),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()) {
+        OutlinedTextField(vm.apiPort, vm::editPort, label = { Text(stringResource(R.string.port)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = vm.apiPortError != null,
+            trailingIcon = {
+                IconButton(onClick = vm::applyPort) {
+                    Icon(Icons.Default.Check, stringResource(R.string.save_port), Modifier.size(20.dp))
+                }
+            },
+            supportingText = vm.apiPortError?.let { error -> ({
+                DismissErrorAfterTimeout(error, vm::clearPortError)
+                Text(error.resolve(resources))
+            }) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp))
     }
 }
 
@@ -222,35 +265,51 @@ private val ThemeMode.label get() = when (this) {
     ThemeMode.DARK -> R.string.theme_dark
 }
 
+/** 主题预览色点：跟随系统=明暗渐变，浅/深=对应底色。 */
+@Composable
+private fun ThemeDot(mode: ThemeMode) {
+    val light = Color(0xFFFFFBFE)
+    val dark = Color(0xFF313033)
+    val base = Modifier.size(16.dp).clip(CircleShape).border(
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), CircleShape)
+    when (mode) {
+        ThemeMode.SYSTEM -> Box(base.background(Brush.horizontalGradient(listOf(light, dark))))
+        ThemeMode.LIGHT -> Box(base.background(light))
+        ThemeMode.DARK -> Box(base.background(dark))
+    }
+}
+
+/** 主题从下拉改为三选一分段控件，每个选项带预览色点。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeSetting(theme: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            ThemeMode.entries.forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = theme == mode,
+                    onClick = { onSelect(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
+                    label = {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ThemeDot(mode)
+                            Text(stringResource(mode.label), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         SectionLabel(title)
         StudioCard(Modifier.fillMaxWidth(), content = content)
-    }
-}
-
-@Composable
-private fun ThemeSetting(theme: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clickable { expanded = true }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.appearance), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Box {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(theme.label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(Icons.Default.ArrowDropDown, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            DropdownMenu(expanded, { expanded = false }, shape = MaterialTheme.shapes.medium) {
-                ThemeMode.entries.forEach { mode ->
-                    DropdownMenuItem(text = { Text(stringResource(mode.label)) }, onClick = {
-                        expanded = false
-                        onSelect(mode)
-                    }, modifier = Modifier.semantics { selected = theme == mode },
-                        trailingIcon = { if (theme == mode) Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) })
-                }
-            }
-        }
     }
 }
 

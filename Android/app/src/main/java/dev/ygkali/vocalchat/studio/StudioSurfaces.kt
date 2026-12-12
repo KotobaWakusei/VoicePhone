@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Outer radius for grouped surfaces; inner seams stay tight so a group reads as one object. */
-internal val StudioCardRadius = 18.dp
-private val StudioSeamRadius = 5.dp
+internal val StudioCardRadius = 22.dp
+private val StudioSeamRadius = 6.dp
 internal val StudioCardShape = RoundedCornerShape(StudioCardRadius)
 
 /** Shape for one row inside a vertically stacked group, e.g. a list split into lazy items. */
@@ -34,13 +34,13 @@ internal fun groupedShape(index: Int, count: Int): Shape {
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
-/** A quiet raised sheet: one tonal step above the page with a hairline edge, no shadow. */
+/** A quiet raised sheet: one tonal step above the page with a very faint hairline edge, no shadow. */
 @Composable
 internal fun StudioCard(modifier: Modifier = Modifier, shape: Shape = StudioCardShape,
     content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.clip(shape).background(colors.surfaceContainer)
-        .border(1.dp, colors.outlineVariant.copy(alpha = .45f), shape), content = content)
+        .border(1.dp, colors.outlineVariant.copy(alpha = .4f), shape), content = content)
 }
 
 /** Small-caps style group label that sits above a card. */
@@ -72,7 +72,7 @@ internal fun RoundedProgress(percent: Int?, modifier: Modifier = Modifier) {
 @Composable
 internal fun GlyphTile(modifier: Modifier = Modifier, size: Dp = 40.dp, content: @Composable BoxScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier.size(size).clip(RoundedCornerShape(12.dp)).background(colors.secondaryContainer),
+    Box(modifier.size(size).clip(RoundedCornerShape(14.dp)).background(colors.secondaryContainer),
         contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalContentColor provides colors.onSecondaryContainer) { content() }
     }

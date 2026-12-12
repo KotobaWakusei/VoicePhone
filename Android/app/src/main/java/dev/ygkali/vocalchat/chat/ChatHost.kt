@@ -1,5 +1,11 @@
 package dev.ygkali.vocalchat.chat
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,39 +45,54 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
         return s?.characterIds?.firstOrNull() ?: chat.personas.firstOrNull()?.id.orEmpty()
     }
 
-    when (route) {
-        ChatRoute.CALL -> CallScreen(
-            vm = studio,
-            onHangUp = { studio.stopCall(); route = ChatRoute.SESSIONS },
-        )
-        ChatRoute.THREAD -> ChatThreadPage(
-            chat = chat,
-            onBack = { chat.backToList(); route = ChatRoute.SESSIONS },
-            onOpenCall = { route = ChatRoute.CALL },
-            onOpenMemory = { openMemory(currentPersonaId(), ChatRoute.THREAD) },
-        )
-        ChatRoute.SETTINGS -> ChatSettingsPage(
-            studio = studio,
-            chat = chat,
-            onBack = { route = ChatRoute.SESSIONS },
-            onOpenCall = { route = ChatRoute.CALL },
-            onOpenPersonaEditor = { personaEditorBack = ChatRoute.SETTINGS; route = ChatRoute.PERSONA_EDITOR },
-        )
-        ChatRoute.MEMORY -> MemoryPage(
-            chat = chat,
-            personaId = memoryPersonaId.ifBlank { chat.personas.firstOrNull()?.id.orEmpty() },
-            onBack = { route = memoryBack },
-        )
-        ChatRoute.PERSONA_EDITOR -> PersonaEditorPage(
-            chat = chat,
-            onBack = { route = personaEditorBack },
-        )
-        ChatRoute.SESSIONS -> SessionsPage(
-            chat = chat,
-            onOpenSettings = { route = ChatRoute.SETTINGS },
-            onOpenCall = { route = ChatRoute.CALL },
-            onOpenMemory = { pid -> openMemory(pid, ChatRoute.SESSIONS) },
-        )
+    // 路由切换动画：ordinal 更大 = 前进（新页从右入、旧页往左出），更小 = 后退（反向）。
+    // content 用 AnimatedContent 的 lambda 参数分发， outgoing 内容在过渡期内仍保持组合，
+    // 记得 SaveableStateHolder 由 AnimatedContent 提供；CALL 的权限流程不受影响。
+    AnimatedContent(
+        targetState = route,
+        transitionSpec = {
+            val forward = targetState.ordinal > initialState.ordinal
+            (fadeIn(Motion.standardTween) +
+                slideInHorizontally(Motion.standardTweenOffset) { if (forward) it / 10 else -it / 10 }) togetherWith
+                (fadeOut(Motion.standardTween) +
+                    slideOutHorizontally(Motion.standardTweenOffset) { if (forward) -it / 10 else it / 10 })
+        },
+        label = "ChatRoute",
+    ) { current ->
+        when (current) {
+            ChatRoute.CALL -> CallScreen(
+                vm = studio,
+                onHangUp = { studio.stopCall(); route = ChatRoute.SESSIONS },
+            )
+            ChatRoute.THREAD -> ChatThreadPage(
+                chat = chat,
+                onBack = { chat.backToList(); route = ChatRoute.SESSIONS },
+                onOpenCall = { route = ChatRoute.CALL },
+                onOpenMemory = { openMemory(currentPersonaId(), ChatRoute.THREAD) },
+            )
+            ChatRoute.SETTINGS -> ChatSettingsPage(
+                studio = studio,
+                chat = chat,
+                onBack = { route = ChatRoute.SESSIONS },
+                onOpenCall = { route = ChatRoute.CALL },
+                onOpenPersonaEditor = { personaEditorBack = ChatRoute.SETTINGS; route = ChatRoute.PERSONA_EDITOR },
+            )
+            ChatRoute.MEMORY -> MemoryPage(
+                chat = chat,
+                personaId = memoryPersonaId.ifBlank { chat.personas.firstOrNull()?.id.orEmpty() },
+                onBack = { route = memoryBack },
+            )
+            ChatRoute.PERSONA_EDITOR -> PersonaEditorPage(
+                chat = chat,
+                onBack = { route = personaEditorBack },
+            )
+            ChatRoute.SESSIONS -> SessionsPage(
+                chat = chat,
+                onOpenSettings = { route = ChatRoute.SETTINGS },
+                onOpenCall = { route = ChatRoute.CALL },
+                onOpenMemory = { pid -> openMemory(pid, ChatRoute.SESSIONS) },
+            )
+        }
     }
 }
 

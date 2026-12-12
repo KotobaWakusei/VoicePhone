@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,26 +108,30 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(memories, key = { it.id }) { m ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(ItemBg, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(m.text, style = MaterialTheme.typography.bodyMedium, color = InkDark)
-                            Text(
-                                formatMemoryTime(m.timestamp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = InkSoft,
-                            )
+                itemsIndexed(memories, key = { _, m -> m.id }) { index, m ->
+                    // 与会话列表同款：卡片化 + 首次错落进场；animateItem 让删除后其余项顺滑归位
+                    StaggerIn(index, modifier = Modifier.animateItem()) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .shadow(2.dp, RoundedCornerShape(18.dp))
+                                .background(ItemBg, RoundedCornerShape(18.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(m.text, style = MaterialTheme.typography.bodyMedium, color = InkDark)
+                                Text(
+                                    formatMemoryTime(m.timestamp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkSoft,
+                                )
+                            }
+                            IconButton(onClick = {
+                                chat.deleteMemory(personaId, m.id)
+                                rev++
+                            }) { Icon(Icons.Outlined.Delete, "删除", tint = InkSoft) }
                         }
-                        IconButton(onClick = {
-                            chat.deleteMemory(personaId, m.id)
-                            rev++
-                        }) { Icon(Icons.Outlined.Delete, "删除", tint = InkSoft) }
                     }
                 }
             }

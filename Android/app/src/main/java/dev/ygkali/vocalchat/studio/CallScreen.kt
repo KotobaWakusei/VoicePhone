@@ -4,7 +4,20 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,11 +43,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -80,13 +97,38 @@ fun CallScreen(vm: StudioViewModel, onHangUp: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
-            Text(status, color = Color(0xFFB0B4BE), style = MaterialTheme.typography.bodyLarge)
+            // 状态文字淡入淡出，切换不生硬
+            AnimatedContent(
+                targetState = status,
+                transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(350)) },
+                label = "statusFade",
+            ) { s ->
+                Text(s, color = Color(0xFFB0B4BE), style = MaterialTheme.typography.bodyLarge)
+            }
             Text(time, color = Color.White, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.weight(1f))
+            // 呼吸光晕：约 3s 一轮，光圈外扩渐隐
+            val halo = rememberInfiniteTransition(label = "callHalo")
+            val haloScale by halo.animateFloat(
+                initialValue = 1f,
+                targetValue = 1.55f,
+                animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "haloScale",
+            )
+            val haloAlpha by halo.animateFloat(
+                initialValue = 0.30f,
+                targetValue = 0f,
+                animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "haloAlpha",
+            )
             Box(
-                Modifier.size(112.dp).clip(CircleShape).background(
-                    Brush.verticalGradient(listOf(Color(0xFF7C4DFF), Color(0xFF448AFF)))
-                ),
+                Modifier.size(112.dp)
+                    .drawBehind {
+                        drawCircle(Color(0xFF7C4DFF).copy(alpha = haloAlpha), radius = size.minDimension / 2f * haloScale)
+                    }
+                    .clip(CircleShape).background(
+                        Brush.verticalGradient(listOf(Color(0xFF7C4DFF), Color(0xFF448AFF)))
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Filled.Face, null, Modifier.size(56.dp), tint = Color.White)
@@ -110,10 +152,17 @@ fun CallScreen(vm: StudioViewModel, onHangUp: () -> Unit) {
                 ) {
                     Text(stringResource(if (vm.callMuted) R.string.call_unmute else R.string.call_mute))
                 }
+                // 挂断键：按压缩放 + 主题 error 红
+                val hangInteraction = remember { MutableInteractionSource() }
+                val hangPressed by hangInteraction.collectIsPressedAsState()
+                val hangScale by animateFloatAsState(if (hangPressed) 0.96f else 1f, label = "hangPress")
                 Button(
                     onClick = onHangUp,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
-                    modifier = Modifier.weight(1f).height(52.dp),
+                    interactionSource = hangInteraction,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.weight(1f).height(52.dp).graphicsLayer {
+                        scaleX = hangScale; scaleY = hangScale
+                    },
                 ) {
                     Text(stringResource(R.string.call_hangup))
                 }
@@ -125,7 +174,8 @@ fun CallScreen(vm: StudioViewModel, onHangUp: () -> Unit) {
 
 @Composable
 private fun CallWaveform(energy: Float) {
-    val level = energy.coerceIn(0f, 1f)
+    // 能量值平滑过渡，柱高不突跳
+    val level by animateFloatAsState(energy.coerceIn(0f, 1f), tween(120), label = "callLevel")
     val baseHeight = 72.dp
     val minBar = 8.dp
     Row(

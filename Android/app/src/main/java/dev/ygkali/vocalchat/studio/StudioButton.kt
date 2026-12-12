@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.ygkali.vocalchat.chat.pressScale
 
 internal enum class StudioButtonStyle { Primary, Secondary, Quiet }
 internal val StudioControlShape = RoundedCornerShape(6.dp)
@@ -55,7 +56,7 @@ internal fun StudioButton(onClick: () -> Unit, modifier: Modifier = Modifier, en
         style == StudioButtonStyle.Secondary -> BorderStroke(1.dp, colors.outlineVariant)
         else -> null
     }
-    Box(modifier.minimumInteractiveComponentSize().heightIn(min = 36.dp)
+    Box(modifier.pressScale(interactionSource = interaction).minimumInteractiveComponentSize().heightIn(min = 36.dp)
         .background(background, StudioControlShape).clip(StudioControlShape)
         .clickable(interactionSource = interaction, indication = ripple(), enabled = enabled,
             role = Role.Button, onClick = onClick)
