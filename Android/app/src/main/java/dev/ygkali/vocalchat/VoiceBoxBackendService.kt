@@ -9,6 +9,9 @@ import dev.ygkali.vocalchat.core.GenerationRequestGate
 
 import dev.ygkali.vocalchat.core.OfficialDownloadState
 import dev.ygkali.vocalchat.core.deleteFileTree
+import dev.ygkali.vocalchat.core.ReferenceLanguage
+import dev.ygkali.vocalchat.chat.Emotion
+import dev.ygkali.vocalchat.chat.EmotionRefs
 import dev.ygkali.vocalchat.bridge.LibraryAction
 import dev.ygkali.vocalchat.bridge.ReferenceExample
 import dev.ygkali.vocalchat.bridge.OfficialVoice
@@ -134,8 +137,16 @@ class VoiceBoxBackendService : Service() {
                 override fun supportsAuxiliaryReferences(model: CharacterModel): Boolean =
                     modelRepository.provider(model).supportsAuxiliaryReferences(model)
 
-                override fun resolveSynthesisOptions(model: CharacterModel, defaults: Map<String, String>, overrides: Map<String, String>) =
-                    modelRepository.provider(model).resolveSynthesisOptions(defaults, overrides)
+                // M5：emotion 是本服务自有的合成参数，不能进各后端的 SynthesisOptions 校验
+                // （gptsovits 对未知键直接抛错）。先剥掉再交给后端校验/合并，最后原样放回，
+                // 让它随 GenerationRequest.options 流到 enqueue 的情感换参考逻辑。
+                override fun resolveSynthesisOptions(model: CharacterModel, defaults: Map<String, String>,
+                                                     overrides: Map<String, String>): Map<String, String> {
+                    val emotion = overrides["emotion"]
+                    val resolved = modelRepository.provider(model)
+                        .resolveSynthesisOptions(defaults, if (emotion == null) overrides else overrides - "emotion")
+                    return if (emotion == null) resolved else resolved + ("emotion" to emotion)
+                }
                 override fun usesReference(model: CharacterModel, options: Map<String, String>) =
                     modelRepository.provider(model).usesReference(options)
                 override fun referenceInput(model: CharacterModel) = app.referenceInput(model)
@@ -260,6 +271,46 @@ class VoiceBoxBackendService : Service() {
         mainHandler.post { onComplete(result) }
     } == null
 
+    /**
+     * M5 情感语音：请求体 options 里带可选 emotion 字段（缺省 NORMAL）时，
+     * 仅对角色 id/名称含 "miku"（大小写不敏感）的角色生效——emotion != NORMAL 且
+     * assets/voices/miku/emotion/ 下对应 wav 存在 → 复制到 cacheDir 作为临时参考，
+     * referencePath/transcript 换成 emotions.json 里的路径与文本；其余一律 fallback
+     * 用户单参考（原请求原样返回）。
+     */
+    private fun emotionAdjusted(request: GenerationRequest): GenerationRequest {
+        if ("emotion" !in request.options) return request
+        // emotion 已在此消费：无论是否换参考都从 options 移除，避免后端把未知参数当校验错误
+        fun stripped(r: GenerationRequest) = r.copy(options = r.options - "emotion")
+        val emotion = runCatching { Emotion.fromRaw(request.options["emotion"]) }.getOrNull()
+        if (emotion == null || emotion == Emotion.NORMAL) return stripped(request)
+        val model = request.characterModel
+        if (!model.id.contains("miku", ignoreCase = true) &&
+            !model.displayName.contains("miku", ignoreCase = true)) return stripped(request)
+        val ref = runCatching { EmotionRefs.load(applicationContext) }.getOrNull()
+            ?.get(emotion.raw) ?: return stripped(request)
+        val out = File(applicationContext.cacheDir, "emotion_refs/${ref.wav}")
+        try {
+            if (!out.isFile || out.length() == 0L) {
+                out.parentFile?.mkdirs()
+                applicationContext.assets.open("voices/miku/emotion/${ref.wav}").use { input ->
+                    out.outputStream().use { input.copyTo(it) }
+                }
+            }
+        } catch (error: Throwable) {
+            runCatching { out.delete() }
+            return stripped(request)
+        }
+        if (!out.isFile) return stripped(request)
+        return stripped(
+            request.copy(
+                referenceAudioPath = out.absolutePath,
+                referenceText = ref.text,
+                promptLanguage = ReferenceLanguage.resolve("", ref.text),
+            )
+        )
+    }
+
     private fun enqueue(
         backend: ExecutionBackend?,
         request: GenerationRequest,
@@ -269,7 +320,7 @@ class VoiceBoxBackendService : Service() {
             return InferResult.BackendUnavailable
         if (!generationGate.tryAcquire(request.context)) return InferResult.Busy
         try {
-            worker.execute { runSynthesis(backend, request, onComplete) }
+            worker.execute { runSynthesis(backend, emotionAdjusted(request), onComplete) }
         } catch (error: Throwable) {
             generationGate.release(request.context)
             throw error

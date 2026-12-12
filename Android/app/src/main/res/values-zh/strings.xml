@@ -597,4 +597,33 @@
     <string name="llm_api_description">供通话助手使用；本地聊天模型不可用时，也作为聊天回复的云端兜底。</string>
     <string name="asr_provider_description">通话时「听」的方式：本地模型离线可用，云端 API 需联网并填密钥。</string>
     <string name="settings_advanced">高级</string>
+    <string name="news_title">初音动态</string>
+    <string name="news_back">返回</string>
+    <string name="news_refresh">刷新</string>
+    <string name="news_empty">暂无动态，点刷新或打开 Piapro 官网看看。</string>
+    <string name="news_error">加载失败</string>
+    <string name="news_retry">重试</string>
+    <string name="news_open_website">打开 Piapro 官网</string>
+    <string name="news_source_piapro">Piapro 官方博客</string>
+    <string name="news_section_title">Miku News</string>
+    <string name="news_section_desc">显示 Miku News 入口：Piapro 官方博客的最新文章。</string>
+    <string name="news_entry_title">动态列表</string>
+    <string name="news_entry_desc">Piapro 官方博客的最新文章</string>
+    <!-- 看图能力（M5 任务 D）：云端 VL，ChatSettingsPage / ChatScreens / ChatViewModel -->
+    <string name="vision_section_title">看图能力（云端）</string>
+    <string name="vision_section_desc">在聊天里发照片，角色能看懂并回应。图片与附言会发给你在下面配置的云端视觉模型，默认关闭。</string>
+    <string name="vision_enable">启用看图</string>
+    <string name="vision_enable_support">开启后聊天输入区出现「+」选图按钮；关闭则隐藏。</string>
+    <string name="vision_api_key">视觉模型 API Key</string>
+    <string name="vision_api_key_support">在 SiliconFlow 或智谱（GLM-4V）申请，仅保存在本机。</string>
+    <string name="vision_base_url">视觉 API 地址</string>
+    <string name="vision_base_url_support">默认 SiliconFlow https://api.siliconflow.cn/v1 · 智谱：https://open.bigmodel.cn/api/paas/v4</string>
+    <string name="vision_model">视觉模型名</string>
+    <string name="vision_model_support">默认 Qwen/Qwen3-VL-235B-A22B-Instruct · 智谱可用 glm-4v-flash</string>
+    <string name="vision_need_key">请先到「设置 → 看图能力」填写视觉模型 API Key。</string>
+    <string name="vision_decode_failed">图片读取失败，换一张试试吧。</string>
+    <string name="vision_send_failed">看图失败：%1$s</string>
+    <string name="vision_pick_image">选择图片</string>
+    <string name="vision_tag">云端</string>
 </resources>
+

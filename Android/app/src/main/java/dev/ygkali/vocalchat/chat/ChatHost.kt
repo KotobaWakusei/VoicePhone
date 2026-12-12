@@ -33,6 +33,8 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
     var memoryPersonaId by rememberSaveable { mutableStateOf("") }
     var memoryBack by rememberSaveable { mutableStateOf(ChatRoute.SESSIONS) }
     var personaEditorBack by rememberSaveable { mutableStateOf(ChatRoute.SESSIONS) }
+    // Live2D 立绘显隐：状态挂在 Host 层跨路由记忆，THREAD 页顶栏按钮切换（传参见 ChatThreadPage）
+    var showLive2D by rememberSaveable { mutableStateOf(false) }
 
     fun openMemory(pid: String, back: ChatRoute) {
         memoryPersonaId = pid
@@ -69,6 +71,8 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
                 onBack = { chat.backToList(); route = ChatRoute.SESSIONS },
                 onOpenCall = { route = ChatRoute.CALL },
                 onOpenMemory = { openMemory(currentPersonaId(), ChatRoute.THREAD) },
+                showLive2D = showLive2D,
+                onToggleLive2D = { showLive2D = !showLive2D },
             )
             ChatRoute.SETTINGS -> ChatSettingsPage(
                 studio = studio,
@@ -76,6 +80,7 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
                 onBack = { route = ChatRoute.SESSIONS },
                 onOpenCall = { route = ChatRoute.CALL },
                 onOpenPersonaEditor = { personaEditorBack = ChatRoute.SETTINGS; route = ChatRoute.PERSONA_EDITOR },
+                onOpenNews = { route = ChatRoute.NEWS },
             )
             ChatRoute.MEMORY -> MemoryPage(
                 chat = chat,
@@ -85,6 +90,9 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
             ChatRoute.PERSONA_EDITOR -> PersonaEditorPage(
                 chat = chat,
                 onBack = { route = personaEditorBack },
+            )
+            ChatRoute.NEWS -> MikuNewsPage(
+                onBack = { route = ChatRoute.SETTINGS },
             )
             ChatRoute.SESSIONS -> SessionsPage(
                 chat = chat,
@@ -96,4 +104,4 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
     }
 }
 
-enum class ChatRoute { SESSIONS, THREAD, CALL, SETTINGS, MEMORY, PERSONA_EDITOR }
+enum class ChatRoute { SESSIONS, THREAD, CALL, SETTINGS, MEMORY, PERSONA_EDITOR, NEWS }

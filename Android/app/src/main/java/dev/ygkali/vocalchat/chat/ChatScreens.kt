@@ -27,6 +27,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -60,6 +62,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
@@ -103,13 +106,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.ygkali.vocalchat.R
 import dev.ygkali.vocalchat.core.i18n.UiText
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -230,6 +237,7 @@ private fun SessionItem(chat: ChatViewModel, s: Session, onOpenMemory: (String) 
     val preview = when {
         last == null -> ""
         last.voicePath != null -> "[语音]"
+        last.imageUri != null -> if (last.text.isNullOrBlank()) "[图片]" else last.text
         else -> last.text ?: ""
     }
     val time = formatTime(last?.timestamp ?: 0L)
@@ -398,6 +406,8 @@ fun ChatThreadPage(
     onBack: () -> Unit,
     onOpenCall: () -> Unit,
     onOpenMemory: () -> Unit = {},
+    showLive2D: Boolean = false,
+    onToggleLive2D: () -> Unit = {},
 ) {
     val session = chat.sessions.firstOrNull { it.id == chat.activeSessionId }
     val snackbar = rememberErrorSnackbar(chat)
@@ -416,6 +426,14 @@ fun ChatThreadPage(
             recording = true
             recordSecs = 0
         }
+    }
+
+    // 看图（M5 任务 D）：选图 → 压缩 → 云端 VL 回复；点「+」时输入框已有的文字先作为图片附言
+    var pendingCaption by remember { mutableStateOf("") }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val caption = pendingCaption
+        pendingCaption = ""
+        uri?.let { chat.sendImage(it.toString(), caption) }
     }
 
     BackHandler(enabled = recording) {
@@ -460,6 +478,14 @@ fun ChatThreadPage(
                     }
                 },
                 actions = {
+                    // Live2D 立绘显隐切换：开启时图标高亮主题紫
+                    IconButton(onClick = onToggleLive2D) {
+                        Icon(
+                            Icons.Outlined.Face,
+                            "Live2D 立绘",
+                            tint = if (showLive2D) Purple else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     IconButton(onClick = onOpenMemory) { Icon(Icons.Outlined.Person, "记忆") }
                     IconButton(onClick = onOpenCall) { Icon(Icons.Outlined.Call, "通话") }
                 },
@@ -476,6 +502,17 @@ fun ChatThreadPage(
                 InputBar(
                     input = input,
                     onInput = { input = it },
+                    onPickImage = if (chat.visionEnabled) {
+                        {
+                            if (chat.visionApiKey.isBlank()) {
+                                chat.promptVisionNeedKey()
+                            } else {
+                                pendingCaption = input.trim()
+                                input = ""
+                                pickImage.launch("image/*")
+                            }
+                        }
+                    } else null,
                     onSend = {
                         val body = input.trim()
                         if (body.isNotEmpty()) {
@@ -510,32 +547,46 @@ fun ChatThreadPage(
             }
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(chat.messages, key = { it.id }) { m ->
-                // 新消息淡入上滑；历史消息直接显示不重播；animateItem 让插入/移动顺滑
-                var shown by rememberSaveable { mutableStateOf(m.id in initialMessageIds) }
-                LaunchedEffect(Unit) { shown = true }
-                AnimatedVisibility(
-                    visible = shown,
-                    modifier = Modifier.animateItem(),
-                    enter = fadeIn(tween(220)) +
-                        slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 4 },
-                ) {
-                    MessageRow(
-                        chat = chat,
-                        m = m,
-                        group = session?.isGroup == true,
-                        playing = m.voicePath != null && playingPath == m.voicePath,
-                        onTogglePlay = { path ->
-                            playingPath = if (chat.voicePlayer?.toggle(path) == true) path else null
-                        },
-                    )
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(chat.messages, key = { it.id }) { m ->
+                    // 新消息淡入上滑；历史消息直接显示不重播；animateItem 让插入/移动顺滑
+                    var shown by rememberSaveable { mutableStateOf(m.id in initialMessageIds) }
+                    LaunchedEffect(Unit) { shown = true }
+                    AnimatedVisibility(
+                        visible = shown,
+                        modifier = Modifier.animateItem(),
+                        enter = fadeIn(tween(220)) +
+                            slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 4 },
+                    ) {
+                        MessageRow(
+                            chat = chat,
+                            m = m,
+                            group = session?.isGroup == true,
+                            playing = m.voicePath != null && playingPath == m.voicePath,
+                            onTogglePlay = { path ->
+                                playingPath = if (chat.voicePlayer?.toggle(path) == true) path else null
+                            },
+                        )
+                    }
                 }
+            }
+            // Live2D 立绘覆盖层：默认隐藏，顶栏按钮切换淡入淡出；
+            // padding 取自 Scaffold（含顶栏/输入区），overlay 不遮挡输入框
+            AnimatedVisibility(
+                visible = showLive2D,
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(180)),
+            ) {
+                Live2DPage(
+                    chat = chat,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
             }
         }
     }
@@ -581,10 +632,11 @@ private fun MessageRow(
                         .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
                 ) {
                     val path = m.voicePath
-                    if (path != null) {
-                        VoiceContent(path, m.voiceDurationSec, m.isMine, playing) { onTogglePlay(path) }
-                    } else {
-                        Text(
+                    when {
+                        path != null ->
+                            VoiceContent(path, m.voiceDurationSec, m.isMine, playing) { onTogglePlay(path) }
+                        m.imageUri != null -> ImageContent(m)
+                        else -> Text(
                             m.text ?: "",
                             color = contentColor,
                             style = MaterialTheme.typography.bodyMedium,
@@ -603,6 +655,36 @@ private fun MessageRow(
                 }
             }
         }
+    }
+}
+
+/** 图片消息气泡（M5 任务 D）：缩略图 + 可选附言；看图走云端 VL，带「云端」小标记。 */
+@Composable
+private fun ImageContent(m: ChatMessage) {
+    val thumb = remember(m.imageUri) { m.imageUri?.let { VisionClient.loadThumb(it) } }
+    Column(Modifier.padding(8.dp)) {
+        thumb?.let { bmp ->
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = stringResource(R.string.vision_pick_image),
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).widthIn(max = 220.dp),
+            )
+        }
+        m.text?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                it,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+            )
+        }
+        Text(
+            stringResource(R.string.vision_tag),
+            color = Color.White.copy(alpha = 0.65f),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+        )
     }
 }
 
@@ -687,6 +769,8 @@ private fun WaveBarBox(height: Dp, tint: Color) {
 private fun InputBar(
     input: String,
     onInput: (String) -> Unit,
+    /** 看图「+」：非空才显示按钮（M5 任务 D，关开关即隐藏）。 */
+    onPickImage: (() -> Unit)? = null,
     onSend: () -> Unit,
     recording: Boolean,
     recordSecs: Int,
@@ -698,6 +782,11 @@ private fun InputBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (onPickImage != null && !recording) {
+                IconButton(onClick = onPickImage) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.vision_pick_image), tint = InkSoft)
+                }
+            }
             if (recording) {
                 Text(
                     "录音中… ${recordSecs}s",

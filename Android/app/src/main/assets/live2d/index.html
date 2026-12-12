@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!--
+  VocalChat Live2D WebView 页面。
+  脚本加载顺序不可变：Cubism Core 必须先于 pixi-live2d-cubism4 bundle 加载；
+  模型：file:///android_asset/live2d/miku/miku_sample_t04.model3.json
+  （moc3/动作走 XHR、贴图走 Image，均为 file:// 域 —— Kotlin 侧 WebView 需开启
+   allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs，见 Live2DPage.kt）。
+  对外接口由 live2d-glue.js 暴露：window.Live2D = { setEmotion, setSpeaking, isReady }。
+-->
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: transparent;   /* 透明视口：聊天页背景透出 */
+      overflow: hidden;
+      touch-action: none;        /* 手势交给立绘交互，避免页面滚动干扰 */
+    }
+    #live2d-canvas { position: absolute; left: 0; top: 0; display: block; }
+    #live2d-status {
+      position: absolute; left: 10px; top: 10px;
+      font: 11px/1.4 sans-serif; color: #7C4DFF; opacity: .65;
+      pointer-events: none; user-select: none; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="live2d-status">Live2D 加载中…</div>
+  <canvas id="live2d-canvas"></canvas>
+  <!-- 顺序：Core → PIXI → cubism4 bundle → 胶水层 -->
+  <script src="live2dcubismcore.min.js"></script>
+  <script src="pixi.min.js"></script>
+  <script src="pixi-live2d-cubism4.min.js"></script>
+  <script src="live2d-glue.js"></script>
+</body>
+</html>

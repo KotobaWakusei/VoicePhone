@@ -13,7 +13,9 @@ data class ChatMessage(
     val text: String?,             // 文本内容；语音消息可为 null 或转录稿
     val voicePath: String?,        // 本地 wav/amr 路径（语音条）
     val voiceDurationSec: Int,     // 语音条时长
-    val timestamp: Long            // epoch ms
+    val timestamp: Long,           // epoch ms
+    val emotion: String? = null,   // M5：情感标签（Emotion.raw，如 HAPPY）；null = 无/普通
+    val imageUri: String? = null   // M7c：图片消息（云端 VL）本地图片路径；null = 非图片消息
 )
 
 /** 角色人设卡（内置三角色 seed：miku / len / rin）。 */

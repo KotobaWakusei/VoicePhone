@@ -1,6 +1,8 @@
 package dev.ygkali.vocalchat.chat
 
 import android.app.Application
+import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +15,9 @@ import dev.ygkali.vocalchat.llm.LlmClient
 import dev.ygkali.vocalchat.llm.LlmRuntime
 import dev.ygkali.vocalchat.llm.ModelDownloader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -159,6 +164,21 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var downloadProgress by mutableStateOf(0f)
         private set
 
+    // ---- 情感播报（M5）：供 Live2D 等订阅。严格语义：开始播报某条消息时置为该消息
+    // emotion（缺省回 "NORMAL"），播报结束回 "NORMAL"；未在播报时恒为 "NORMAL"。 ----
+    private val _speakingEmotion = MutableStateFlow(Emotion.NORMAL.raw)
+    val speakingEmotion: StateFlow<String> = _speakingEmotion.asStateFlow()
+
+    /** 播报方（TTS 播放器/通话页）开始播报某条消息时调用；空值或非法值一律按 NORMAL。 */
+    fun beginSpeaking(emotion: String?) {
+        _speakingEmotion.value = Emotion.fromRaw(emotion)?.raw ?: Emotion.NORMAL.raw
+    }
+
+    /** 播报结束：回到 NORMAL。 */
+    fun endSpeaking() {
+        _speakingEmotion.value = Emotion.NORMAL.raw
+    }
+
     private val store: File get() = File(getApplication<Application>().filesDir, "chat_store.json")
 
     // 主人的 LLM 配置（与通话共用），由 MainActivity 装配后设置
@@ -176,6 +196,49 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     internal var voiceRecorder: ChatVoiceRecorder? = null
     internal var voicePlayer: ChatVoicePlayer? = null
 
+    // ---- 看图能力（M5 任务 D：云端 VL）----
+    /** VL 配置沿用现有存储风格：与 AppSettingsRepository 同一份 SharedPreferences（voicebox_settings），键前缀 vision_。 */
+    private val visionPrefs
+        get() = getApplication<Application>().getSharedPreferences("voicebox_settings", Context.MODE_PRIVATE)
+
+    /** 看图总开关（默认关）；关时隐藏输入区「+」按钮。 */
+    var visionEnabled by mutableStateOf(false)
+        private set
+    var visionApiKey by mutableStateOf("")
+        private set
+    var visionBaseUrl by mutableStateOf(VisionClient.DEFAULT_BASE_URL)
+        private set
+    var visionModel by mutableStateOf(VisionClient.DEFAULT_MODEL)
+        private set
+
+    /** 开关开且 Key 非空才算配置好；「+」按钮只在开关开时显示，点击时 Key 缺失会提示。 */
+    val visionConfigured: Boolean get() = visionEnabled && visionApiKey.isNotBlank()
+
+    private fun loadVisionPrefs() {
+        val p = visionPrefs
+        visionEnabled = p.getBoolean("vision_enabled", false)
+        visionApiKey = p.getString("vision_api_key", "") ?: ""
+        visionBaseUrl = (p.getString("vision_base_url", "") ?: "").ifBlank { VisionClient.DEFAULT_BASE_URL }
+        visionModel = (p.getString("vision_model", "") ?: "").ifBlank { VisionClient.DEFAULT_MODEL }
+    }
+
+    @JvmName("updateVisionEnabled") fun setVisionEnabled(v: Boolean) { visionEnabled = v; visionPrefs.edit().putBoolean("vision_enabled", v).apply() }
+    @JvmName("updateVisionApiKey") fun setVisionApiKey(v: String) { visionApiKey = v; visionPrefs.edit().putString("vision_api_key", v).apply() }
+    @JvmName("updateVisionBaseUrl") fun setVisionBaseUrl(v: String) {
+        visionBaseUrl = v.trim(); visionPrefs.edit().putString("vision_base_url", v.trim()).apply()
+    }
+    @JvmName("updateVisionModel") fun setVisionModel(v: String) {
+        visionModel = v.trim(); visionPrefs.edit().putString("vision_model", v.trim()).apply()
+    }
+
+    /** 图片消息 id → 「[用户发送了一张图片+VL描述]」占位（仅进程内），供 buildLlmHistory 使用。 */
+    private val imagePlaceholders = mutableMapOf<String, String>()
+
+    /** 「+」点了但没配 Key：沿用 error→snackbar 提示风格。 */
+    fun promptVisionNeedKey() {
+        error = UiText(R.string.vision_need_key)
+    }
+
     /** 语音条转文字（M4）：通话栈同款 SenseVoice，文件一次性解码。模型未配置返回 null。 */
     fun transcribeVoice(path: String): String? {
         val app = getApplication<Application>()
@@ -188,6 +251,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     init {
         loadPersonas()
         loadStore()
+        loadVisionPrefs()
         LlmRuntime.init(getApplication())
     }
 
@@ -298,6 +362,61 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * 看图发图（M5 任务 D）：压缩落盘 → 带图用户消息（气泡缩略图+可选附言）→ 云端 VL 请求
+     * → 角色回复进对话流（回复同样走 Emotion.parseAndStrip，Live2D 可挂情感）。
+     * caption 为选图时输入框已输入的文字（可空）；VL 第一段图片描述存占位，供后续 LLM 历史使用。
+     */
+    fun sendImage(uriString: String, caption: String) {
+        val sid = activeSessionId ?: return
+        if (isReplying || !visionConfigured) return
+        val session = sessions.firstOrNull { it.id == sid } ?: return
+        val persona = if (session.isGroup)
+            persona(session.characterIds.random())
+        else persona(session.characterIds.first())
+        isReplying = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val compressed = VisionClient.compressAndStore(getApplication(), Uri.parse(uriString))
+                if (compressed == null) {
+                    withContext(Dispatchers.Main) {
+                        isReplying = false
+                        error = UiText(R.string.vision_decode_failed)
+                    }
+                    return@launch
+                }
+                val (base64, path) = compressed
+                val userMsgId = newId()
+                withContext(Dispatchers.Main) {
+                    append(ChatMessage(userMsgId, sid, "me", true,
+                        caption.takeIf { it.isNotBlank() }, null, 0,
+                        System.currentTimeMillis(), imageUri = path))
+                    saveMessages(sid)
+                }
+                val reply = VisionClient(visionBaseUrl, visionApiKey, visionModel)
+                    .describe(base64, persona.name, persona.systemPrompt, caption)
+                // 与 requestReplies 同链路：剥情感标签，Live2D 可订阅 speakingEmotion
+                val (cleanReply, emotion) = Emotion.parseAndStrip(reply.reply)
+                withContext(Dispatchers.Main) {
+                    if (!reply.description.isNullOrBlank()) {
+                        imagePlaceholders[userMsgId] = "[用户发送了一张图片：${reply.description}]"
+                    }
+                    append(ChatMessage(newId(), sid, persona.id, false,
+                        cleanReply.ifEmpty { "…" }, null, 0, System.currentTimeMillis(),
+                        emotion = emotion?.raw))
+                    saveMessages(sid)
+                    isReplying = false
+                }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                withContext(Dispatchers.Main) {
+                    isReplying = false
+                    error = UiText(R.string.vision_send_failed, t.message?.take(120) ?: t.javaClass.simpleName)
+                }
+            }
+        }
+    }
+
     fun deleteMessage(id: String) {
         messages.removeAll { it.id == id }
         activeSessionId?.let { saveMessages(it) }
@@ -314,9 +433,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val reply = replyLocalFirst(history) ?: replyCloud(history)
+                // M5 情感链路：剥标签必须在进入消息列表之前完成，用户界面只显示干净文本
+                val (cleanReply, emotion) = Emotion.parseAndStrip(reply)
                 withContext(Dispatchers.Main) {
-                    append(ChatMessage(newId(), sid, persona.id, false, reply.ifEmpty { "…" }, null, 0,
-                        System.currentTimeMillis()))
+                    append(ChatMessage(newId(), sid, persona.id, false, cleanReply.ifEmpty { "…" }, null, 0,
+                        System.currentTimeMillis(), emotion = emotion?.raw))
                     saveMessages(sid)
                 }
                 // M5 任务 B：回复成功后异步提炼长期记忆（失败静默）
@@ -374,8 +495,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val memorySection = memoryStore.load(persona.id).takeIf { it.isNotEmpty() }
             ?.joinToString("\n", prefix = "\n\n[你对用户的长期记忆]\n") { "- ${it.text}" }
             .orEmpty()
+        // M5 情感链路：仅当明显有情感时，在回复最开头输出一个情感标签（随后会被剥除，不展示给用户）
+        val emotionRule =
+            "\n\n[情感标注规则] 仅当这条回复明显带有情绪时，在回复最开头、任何文字之前输出且只输出一个情感标签：" +
+            "一组方括号内大写英文，只能从 [HAPPY]/[SURPRISED]/[ANGRY]/[MOTIVATED]/[EMPATHY]/[POLITE] 里选；" +
+            "平静中性就完全不输出标签。标签只允许出现在回复最开头一次，之后的正文里禁止再出现任何形如 [大写英文] 的" +
+            "标签字样；正文直接用中文自然地说给用户听，不要解释标签本身。"
         val out = mutableListOf<Pair<String, String>>(
-            "system" to (persona.systemPrompt + if (session.isGroup) " 你在多人聊天室里，按自己人设自然插话。" else "") + memorySection
+            "system" to (persona.systemPrompt + if (session.isGroup) " 你在多人聊天室里，按自己人设自然插话。" else "") +
+                memorySection + emotionRule
         )
         messages.takeLast(24).forEach { m ->
             if (m.voicePath != null) return@forEach // 语音消息暂不进上下文（M4 补转录）
@@ -383,6 +511,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 m.isMine -> "用户"
                 session.isGroup -> persona(m.senderId).name
                 else -> persona.name
+            }
+            if (m.imageUri != null) {
+                // M5 任务 D：图片消息进 LLM 历史用「[用户发送了一张图片+VL描述]」占位，保证上下文连贯
+                val placeholder = imagePlaceholders[m.id] ?: "[用户发送了一张图片]"
+                out += "user" to "[$who] $placeholder${m.text?.let { "：$it" }.orEmpty()}"
+                return@forEach
             }
             out += "user" to "[$who] ${m.text}"
         }
@@ -458,7 +592,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 ChatMessage(o.getString("id"), o.getString("sessionId"), o.getString("senderId"),
                     o.getBoolean("isMine"), if (o.isNull("text")) null else o.getString("text"),
                     if (o.isNull("voicePath")) null else o.getString("voicePath"),
-                    o.getInt("voiceDurationSec"), o.getLong("timestamp"))
+                    o.getInt("voiceDurationSec"), o.getLong("timestamp"),
+                    o.optString("emotion").takeIf { it.isNotBlank() },
+                    if (o.has("imageUri") && !o.isNull("imageUri")) o.getString("imageUri") else null)
             }
         }.getOrDefault(emptyList())
     }
@@ -473,7 +609,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     .put("text", JSONObject.wrap(m.text))
                     .put("voicePath", JSONObject.wrap(m.voicePath))
                     .put("voiceDurationSec", m.voiceDurationSec)
-                    .put("timestamp", m.timestamp))
+                    .put("timestamp", m.timestamp)
+                    .put("emotion", JSONObject.wrap(m.emotion))
+                    .put("imageUri", JSONObject.wrap(m.imageUri)))
             }
             messageFile(sid).writeText(arr.toString())
         }

@@ -1,0 +1,9 @@
+{
+  "NORMAL": { "wav": "normal.wav", "text": "こんにちは、初音ミクです。こんばんは、初音ミクです。" },
+  "HAPPY": { "wav": "happy.wav", "text": "うれしい。いってきます。おじゃまします。" },
+  "SURPRISED": { "wav": "surprised.wav", "text": "お疲れさま。信じられない。あ。" },
+  "ANGRY": { "wav": "angry.wav", "text": "冗談を言わないでください。関係ないでしょう。" },
+  "MOTIVATED": { "wav": "motivated.wav", "text": "がんばります。いただきます。どういたしまして。" },
+  "EMPATHY": { "wav": "empathy.wav", "text": "なるほど。大変。おかえり。" },
+  "POLITE": { "wav": "polite.wav", "text": "おやすみなさい。初めまして。ごめんなさい。" }
+}

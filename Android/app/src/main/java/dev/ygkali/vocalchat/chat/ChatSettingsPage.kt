@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,24 +28,31 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.ygkali.vocalchat.BuildConfig
+import dev.ygkali.vocalchat.R
 import dev.ygkali.vocalchat.llm.LlmRuntime
 import dev.ygkali.vocalchat.studio.SectionLabel
 import dev.ygkali.vocalchat.studio.StudioViewModel
@@ -74,6 +82,7 @@ fun ChatSettingsPage(
     onBack: () -> Unit,
     onOpenCall: () -> Unit,
     onOpenPersonaEditor: () -> Unit,
+    onOpenNews: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -171,6 +180,58 @@ fun ChatSettingsPage(
                 }
 
                 SettingsSection(
+                    title = stringResource(R.string.vision_section_title),
+                    description = stringResource(R.string.vision_section_desc),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.vision_enable), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(R.string.vision_enable_support),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = chat.visionEnabled, onCheckedChange = { chat.setVisionEnabled(it) })
+                    }
+                    if (chat.visionEnabled) {
+                        Column(
+                            Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = chat.visionApiKey,
+                                onValueChange = { chat.setVisionApiKey(it) },
+                                label = { Text(stringResource(R.string.vision_api_key)) },
+                                supportingText = { Text(stringResource(R.string.vision_api_key_support)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = chat.visionBaseUrl,
+                                onValueChange = { chat.setVisionBaseUrl(it) },
+                                label = { Text(stringResource(R.string.vision_base_url)) },
+                                supportingText = { Text(stringResource(R.string.vision_base_url_support)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = chat.visionModel,
+                                onValueChange = { chat.setVisionModel(it) },
+                                label = { Text(stringResource(R.string.vision_model)) },
+                                supportingText = { Text(stringResource(R.string.vision_model_support)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+
+                SettingsSection(
                     title = "角色人设",
                     description = "决定每个角色的性格、语气与开场白，聊天回复会照着人设来；内置角色可改，也能新建自己的角色。",
                 ) {
@@ -249,6 +310,26 @@ fun ChatSettingsPage(
                             )
                         }
                     }
+                }
+
+                SettingsSection(
+                    title = stringResource(R.string.news_section_title),
+                    description = stringResource(R.string.news_section_desc),
+                ) {
+                    val newsContext = LocalContext.current
+                    var newsEnabled by remember { mutableStateOf(MikuNewsPrefs.isEnabled(newsContext)) }
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.news_entry_title)) },
+                        supportingContent = { Text(stringResource(R.string.news_entry_desc)) },
+                        trailingContent = {
+                            Switch(checked = newsEnabled, onCheckedChange = { checked ->
+                                newsEnabled = checked
+                                MikuNewsPrefs.setEnabled(newsContext, checked)
+                            })
+                        },
+                        modifier = Modifier.clickable(enabled = newsEnabled) { onOpenNews() },
+                        colors = transparentListItem(),
+                    )
                 }
 
                 SettingsSection(

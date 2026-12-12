@@ -3,6 +3,7 @@
 package dev.ygkali.vocalchat.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,8 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
     var rev by remember { mutableIntStateOf(0) }
     val memories = remember(rev) { chat.memoriesOf(personaId) }
     var confirmClear by remember { mutableStateOf(false) }
+    // M7b：记忆/日记双 Tab（0=记忆，1=日记）
+    var tab by remember { mutableIntStateOf(0) }
 
     Scaffold(
         containerColor = PageBg,
@@ -91,6 +94,32 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
             )
         },
     ) { padding ->
+        // M7b：Tab 行（记忆 / 日记）
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("记忆" to 0, "日记" to 1).forEach { (label, idx) ->
+                val selected = tab == idx
+                Text(
+                    label,
+                    modifier = Modifier
+                        .shadow(if (selected) 2.dp else 0.dp, RoundedCornerShape(14.dp))
+                        .background(if (selected) Purple else ItemBg, RoundedCornerShape(14.dp))
+                        .clickable { tab = idx }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    color = if (selected) Color.White else InkSoft,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                )
+            }
+        }
+        if (tab == 1) {
+            DiaryTab(chat = chat, personaId = personaId, personaName = persona?.name)
+            return@Scaffold
+        }
         if (memories.isEmpty()) {
             Box(
                 Modifier.fillMaxSize().padding(padding),

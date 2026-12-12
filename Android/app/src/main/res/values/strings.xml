@@ -602,4 +602,33 @@
     <string name="llm_api_description">Used by the call assistant, and as the cloud fallback for chat replies when the on-device model is unavailable.</string>
     <string name="asr_provider_description">How the call listens to you: on-device models work offline; cloud APIs need network and a key.</string>
     <string name="settings_advanced">Advanced</string>
+    <string name="news_title">Miku News</string>
+    <string name="news_back">Back</string>
+    <string name="news_refresh">Refresh</string>
+    <string name="news_empty">No news yet. Tap refresh or open the Piapro website.</string>
+    <string name="news_error">Failed to load news.</string>
+    <string name="news_retry">Retry</string>
+    <string name="news_open_website">Open Piapro website</string>
+    <string name="news_source_piapro">Piapro official blog</string>
+    <string name="news_section_title">Miku News</string>
+    <string name="news_section_desc">Show the Miku News entry: latest posts from the official Piapro blog.</string>
+    <string name="news_entry_title">News feed</string>
+    <string name="news_entry_desc">Latest posts from the official Piapro blog</string>
+    <!-- 看图能力（M5 任务 D）：云端 VL，ChatSettingsPage / ChatScreens / ChatViewModel -->
+    <string name="vision_section_title">Photo understanding (cloud)</string>
+    <string name="vision_section_desc">Send a photo in chat and the character can see and respond to it. The photo and your caption are sent to the cloud vision model configured below. Off by default.</string>
+    <string name="vision_enable">Enable photo understanding</string>
+    <string name="vision_enable_support">When on, a pick-photo button appears in the chat input bar; off hides it.</string>
+    <string name="vision_api_key">VL API key</string>
+    <string name="vision_api_key_support">Get one from SiliconFlow or Zhipu (GLM-4V); stored on this device only.</string>
+    <string name="vision_base_url">Vision API base URL</string>
+    <string name="vision_base_url_support">Default SiliconFlow https://api.siliconflow.cn/v1 · Zhipu: https://open.bigmodel.cn/api/paas/v4</string>
+    <string name="vision_model">Vision model</string>
+    <string name="vision_model_support">Default Qwen/Qwen3-VL-235B-A22B-Instruct · Zhipu: glm-4v-flash</string>
+    <string name="vision_need_key">Set a VL API key in Settings first (Photo understanding).</string>
+    <string name="vision_decode_failed">Could not read that image. Try another one.</string>
+    <string name="vision_send_failed">Vision request failed: %1$s</string>
+    <string name="vision_pick_image">Pick a photo</string>
+    <string name="vision_tag">Cloud</string>
 </resources>
+
