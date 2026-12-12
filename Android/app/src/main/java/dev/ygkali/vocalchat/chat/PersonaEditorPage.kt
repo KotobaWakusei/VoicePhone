@@ -1,0 +1,285 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package dev.ygkali.vocalchat.chat
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+// 风格常量与 ChatScreens.kt 同值（各文件私有，不跨文件引用别人的 private 常量）
+private val PageBg = Color(0xFFECECF4)
+private val Purple = Color(0xFF7C4DFF)
+private val ItemBg = Color(0xFFF3F0FB)
+private val InkDark = Color(0xFF1C1B1F)
+private val InkSoft = Color(0xFF6B6685)
+
+/** 6 个预设主题色（任务 A 规格）。 */
+private val PresetColors = listOf(
+    0xFF26C6DA, 0xFFFFB300, 0xFFFDD835, 0xFFEF5350, 0xFF7C4DFF, 0xFF66BB6A,
+)
+
+/** 新建角色的临时 id 哨兵，保存时由 addPersona 重新生成。 */
+private const val NEW_ID = "__new"
+
+/**
+ * M5 任务 A：角色人设卡编辑页。
+ * 列表态：展示全部角色（内置角标不可删，自定义可删，FAB 新建），点角色进编辑态。
+ * 编辑态：名字 / 人设设定 / 问候语 / 6 色主题色，保存即 updatePersona/addPersona + Toast「已保存」。
+ */
+@Composable
+fun PersonaEditorPage(chat: ChatViewModel, onBack: () -> Unit) {
+    var editing by remember { mutableStateOf<CharacterPersona?>(null) }
+    var confirmDelete by remember { mutableStateOf<CharacterPersona?>(null) }
+
+    // 编辑态下按返回先回列表，不直接退出
+    BackHandler(enabled = editing != null) { editing = null }
+
+    val current = editing
+    if (current == null) {
+        // —— 列表态 ——
+        Scaffold(
+            containerColor = PageBg,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                    },
+                    title = { Text("角色人设", fontWeight = FontWeight.Bold, color = InkDark) },
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        editing = CharacterPersona(
+                            id = NEW_ID, name = "新角色", colorHex = PresetColors[0],
+                            systemPrompt = "我是一个全新的角色。", greeting = "你好呀！",
+                        )
+                    },
+                    containerColor = Purple,
+                    contentColor = Color.White,
+                ) { Icon(Icons.Filled.Add, "新建角色") }
+            },
+        ) { padding ->
+            LazyColumn(
+                Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(chat.personas, key = { it.id }) { p ->
+                    val isBuiltin = p.id in chat.builtinPersonaIds
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(ItemBg)
+                            .clickable { editing = p }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PersonaAvatar(p.name, p.colorHex, 44.dp)
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    p.name,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = InkDark,
+                                )
+                                if (isBuiltin) {
+                                    Text(" 内置", style = MaterialTheme.typography.labelSmall, color = Purple)
+                                }
+                            }
+                            Text(
+                                p.systemPrompt,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkSoft,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (!isBuiltin) {
+                            IconButton(onClick = { confirmDelete = p }) {
+                                Icon(Icons.Outlined.Delete, "删除", tint = InkSoft)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        confirmDelete?.let { p ->
+            AlertDialog(
+                onDismissRequest = { confirmDelete = null },
+                title = { Text("删除角色") },
+                text = { Text("将删除「${p.name}」及其相关会话，且无法恢复。") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = null
+                        chat.deletePersona(p.id)
+                    }) { Text("删除", color = Purple) }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("取消") } },
+            )
+        }
+    } else {
+        // —— 编辑态 ——
+        PersonaEditForm(
+            chat = chat,
+            original = current,
+            isNew = current.id == NEW_ID,
+            onDone = { editing = null },
+        )
+    }
+}
+
+@Composable
+private fun PersonaEditForm(
+    chat: ChatViewModel,
+    original: CharacterPersona,
+    isNew: Boolean,
+    onDone: () -> Unit,
+) {
+    var name by remember(original) { mutableStateOf(original.name) }
+    var systemPrompt by remember(original) { mutableStateOf(original.systemPrompt) }
+    var greeting by remember(original) { mutableStateOf(original.greeting) }
+    var colorHex by remember(original) { mutableStateOf(original.colorHex) }
+    val context = LocalContext.current
+
+    Scaffold(
+        containerColor = PageBg,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
+                navigationIcon = {
+                    IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                },
+                title = { Text(if (isNew) "新建角色" else "编辑角色人设", fontWeight = FontWeight.Bold, color = InkDark) },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            val nameT = name.trim()
+                            if (nameT.isEmpty()) {
+                                Toast.makeText(context, "名字不能为空", Toast.LENGTH_SHORT).show()
+                                return@TextButton
+                            }
+                            if (isNew) {
+                                chat.addPersona(nameT, systemPrompt.trim(), greeting.trim(), colorHex)
+                            } else {
+                                chat.updatePersona(
+                                    CharacterPersona(
+                                        original.id, nameT, colorHex,
+                                        systemPrompt.trim(), greeting.trim(),
+                                    )
+                                )
+                            }
+                            Toast.makeText(context, "已保存", Toast.LENGTH_SHORT).show()
+                            onDone()
+                        },
+                    ) { Text("保存", color = Purple, fontWeight = FontWeight.Bold) }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("名字") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = systemPrompt,
+                onValueChange = { systemPrompt = it },
+                label = { Text("人设设定（性格 / 口头禅 / 称呼）") },
+                minLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = greeting,
+                onValueChange = { greeting = it },
+                label = { Text("问候语") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text("主题色", style = MaterialTheme.typography.titleSmall, color = InkSoft)
+            ColorPicker(selected = colorHex, onSelect = { colorHex = it })
+        }
+    }
+}
+
+@Composable
+private fun ColorPicker(selected: Long, onSelect: (Long) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PresetColors.forEach { c ->
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(Color(c))
+                    .clickable { onSelect(c) },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected == c) {
+                    Icon(Icons.Filled.Check, "已选", tint = Color.White, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonaAvatar(name: String, colorHex: Long, size: Dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(Color(colorHex)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name.take(1), color = Color.White, fontWeight = FontWeight.Bold)
+    }
+}

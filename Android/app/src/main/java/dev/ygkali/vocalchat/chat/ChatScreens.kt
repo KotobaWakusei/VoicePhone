@@ -41,8 +41,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -104,9 +106,16 @@ private val InkSoft = Color(0xFF6B6685)
 private val RecRed = Color(0xFFE53935)
 
 @Composable
-fun SessionsPage(chat: ChatViewModel, onOpenSettings: () -> Unit, onOpenCall: () -> Unit) {
+fun SessionsPage(
+    chat: ChatViewModel,
+    onOpenSettings: () -> Unit,
+    onOpenCall: () -> Unit,
+    onOpenMemory: (String) -> Unit = {},
+) {
     val snackbar = rememberErrorSnackbar(chat)
     var showNewGroup by remember { mutableStateOf(false) }
+    var showNewSingle by remember { mutableStateOf(false) }
+    var fabsOpen by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = PageBg,
@@ -122,12 +131,49 @@ fun SessionsPage(chat: ChatViewModel, onOpenSettings: () -> Unit, onOpenCall: ()
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showNewGroup = true },
-                containerColor = Purple,
-                contentColor = Color.White,
-            ) {
-                Icon(Icons.Filled.Add, "新建群聊")
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (fabsOpen) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("新建单聊", color = InkDark, style = MaterialTheme.typography.labelMedium)
+                        FloatingActionButton(
+                            onClick = {
+                                fabsOpen = false
+                                showNewSingle = true
+                            },
+                            containerColor = ItemBg,
+                            contentColor = InkDark,
+                            modifier = Modifier.size(44.dp),
+                        ) { Icon(Icons.Outlined.Person, "新建单聊") }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("新建群聊", color = InkDark, style = MaterialTheme.typography.labelMedium)
+                        FloatingActionButton(
+                            onClick = {
+                                fabsOpen = false
+                                showNewGroup = true
+                            },
+                            containerColor = ItemBg,
+                            contentColor = InkDark,
+                            modifier = Modifier.size(44.dp),
+                        ) { Icon(Icons.Filled.Add, "新建群聊") }
+                    }
+                }
+                FloatingActionButton(
+                    onClick = { fabsOpen = !fabsOpen },
+                    containerColor = Purple,
+                    contentColor = Color.White,
+                ) {
+                    Icon(
+                        if (fabsOpen) Icons.Filled.Close else Icons.Filled.Add,
+                        if (fabsOpen) "收起" else "新建会话",
+                    )
+                }
             }
         },
     ) { padding ->
@@ -137,15 +183,16 @@ fun SessionsPage(chat: ChatViewModel, onOpenSettings: () -> Unit, onOpenCall: ()
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(chat.sessions, key = { it.id }) { s ->
-                SessionItem(chat, s)
+                SessionItem(chat, s, onOpenMemory)
             }
         }
     }
     if (showNewGroup) NewGroupDialog(chat) { showNewGroup = false }
+    if (showNewSingle) NewSingleDialog(chat) { showNewSingle = false }
 }
 
 @Composable
-private fun SessionItem(chat: ChatViewModel, s: Session) {
+private fun SessionItem(chat: ChatViewModel, s: Session, onOpenMemory: (String) -> Unit = {}) {
     val firstPersona = chat.personas.firstOrNull { it.id == s.characterIds.firstOrNull() }
     val avatarBg = firstPersona?.let { Color(it.colorHex) } ?: Purple
     val last = chat.messages.lastOrNull { it.sessionId == s.id }
@@ -155,16 +202,37 @@ private fun SessionItem(chat: ChatViewModel, s: Session) {
         else -> last.text ?: ""
     }
     val time = formatTime(last?.timestamp ?: 0L)
+    var menuOpen by remember { mutableStateOf(false) }
+    // 长按菜单「进入角色记忆页」的目标角色：单聊=该角色；群聊=第一位角色
+    val memoryPid = firstPersona?.id
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(ItemBg)
-            .clickable { chat.openSession(s.id) }
+            .combinedClickable(onClick = { chat.openSession(s.id) }, onLongClick = { menuOpen = true })
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        InitialAvatar(if (s.isGroup) s.title else firstPersona?.name ?: s.title, avatarBg, 44.dp)
+        Box {
+            InitialAvatar(if (s.isGroup) s.title else firstPersona?.name ?: s.title, avatarBg, 44.dp)
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("角色记忆（${chat.memoriesOf(memoryPid ?: "").size} 条）") },
+                    onClick = {
+                        menuOpen = false
+                        memoryPid?.let(onOpenMemory)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("删除会话") },
+                    onClick = {
+                        menuOpen = false
+                        chat.deleteSession(s.id)
+                    },
+                )
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(s.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = InkDark)
             if (preview.isNotEmpty()) {
@@ -228,7 +296,53 @@ private fun NewGroupDialog(chat: ChatViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun ChatThreadPage(chat: ChatViewModel, onBack: () -> Unit, onOpenCall: () -> Unit) {
+private fun NewSingleDialog(chat: ChatViewModel, onDismiss: () -> Unit) {
+    var selected by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("新建单聊") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                chat.personas.forEach { p ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { selected = if (selected == p.id) null else p.id }
+                            .background(if (selected == p.id) ItemBg else Color.Transparent)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Checkbox(
+                            checked = selected == p.id,
+                            onCheckedChange = { on -> selected = if (on) p.id else null },
+                        )
+                        InitialAvatar(p.name, Color(p.colorHex), 32.dp, MaterialTheme.typography.labelMedium)
+                        Text(p.name)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selected != null,
+                onClick = {
+                    chat.newSingle(selected!!)
+                    onDismiss()
+                },
+            ) { Text("创建") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
+@Composable
+fun ChatThreadPage(
+    chat: ChatViewModel,
+    onBack: () -> Unit,
+    onOpenCall: () -> Unit,
+    onOpenMemory: () -> Unit = {},
+) {
     val session = chat.sessions.firstOrNull { it.id == chat.activeSessionId }
     val snackbar = rememberErrorSnackbar(chat)
     val listState = rememberLazyListState()
@@ -287,7 +401,10 @@ fun ChatThreadPage(chat: ChatViewModel, onBack: () -> Unit, onOpenCall: () -> Un
                         Text("在线 · 本地引擎", style = MaterialTheme.typography.labelSmall, color = InkSoft)
                     }
                 },
-                actions = { IconButton(onClick = onOpenCall) { Icon(Icons.Outlined.Call, "通话") } },
+                actions = {
+                    IconButton(onClick = onOpenMemory) { Icon(Icons.Outlined.Person, "记忆") }
+                    IconButton(onClick = onOpenCall) { Icon(Icons.Outlined.Call, "通话") }
+                },
             )
         },
         bottomBar = {

@@ -30,8 +30,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         fun openCall(): Boolean
     }
 
-    // ---- 角色人设卡（内置 seed，M5 再做自定义） ----
-    val personas: List<CharacterPersona> = listOf(
+    // ---- 角色人设卡（内置 seed + 用户自定义，M5 任务 A） ----
+    /** 内置三角色 id：内置卡不可删除，但允许用户自定义覆盖其字段。 */
+    val builtinPersonaIds = listOf("miku", "len", "rin")
+
+    /** 全部角色：内置 seed + files/personas.json 里的覆盖/自定义，组合式可观察。 */
+    val personas = mutableStateListOf<CharacterPersona>(
         CharacterPersona(
             id = "miku", name = "初音未来", colorHex = 0xFF26C6DA,
             systemPrompt = "你是初音未来，一位开朗的虚拟歌姬。语气活泼可爱，喜欢唱歌和葱，回答简短口语化，中文。",
@@ -49,7 +53,97 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         ),
     )
 
-    fun persona(id: String): CharacterPersona = personas.first { it.id == id }
+    /** 取角色卡；找不到（已被删除等）时容错回退到第一个。 */
+    fun persona(id: String): CharacterPersona = personas.firstOrNull { it.id == id } ?: personas.first()
+
+    private val personaFile: File
+        get() = File(getApplication<Application>().filesDir, "personas.json")
+
+    /** 从 files/personas.json 读自定义：按 id 匹配覆盖内置字段，未知 id 追加为新角色（id 用 "c"+时间戳 新建于 addPersona）。 */
+    private fun loadPersonas() {
+        runCatching {
+            val f = personaFile
+            if (!f.exists()) return
+            val arr = JSONArray(f.readText())
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val p = CharacterPersona(
+                    id = o.getString("id"),
+                    name = o.getString("name"),
+                    colorHex = if (o.has("colorHex")) o.getLong("colorHex") else 0xFF7C4DFF,
+                    systemPrompt = o.getString("systemPrompt"),
+                    greeting = o.getString("greeting"),
+                )
+                val idx = personas.indexOfFirst { it.id == p.id }
+                if (idx >= 0) personas[idx] = p else personas.add(p)
+            }
+        }
+    }
+
+    private fun savePersonas() {
+        runCatching {
+            val arr = JSONArray()
+            personas.forEach { p ->
+                arr.put(JSONObject()
+                    .put("id", p.id).put("name", p.name).put("colorHex", p.colorHex)
+                    .put("systemPrompt", p.systemPrompt).put("greeting", p.greeting))
+            }
+            personaFile.writeText(arr.toString())
+        }
+    }
+
+    /** 按 id 替换一个角色卡并写回 personas.json。 */
+    fun updatePersona(p: CharacterPersona) {
+        val idx = personas.indexOfFirst { it.id == p.id }
+        if (idx >= 0) {
+            personas[idx] = p
+            savePersonas()
+        }
+    }
+
+    /** 新增自定义角色卡（新 id 用 "c"+时间戳）并写回 personas.json。 */
+    fun addPersona(name: String, systemPrompt: String, greeting: String, colorHex: Long) {
+        personas.add(
+            CharacterPersona(
+                id = "c" + System.currentTimeMillis(),
+                name = name.ifBlank { "新角色" },
+                colorHex = colorHex,
+                systemPrompt = systemPrompt,
+                greeting = greeting,
+            )
+        )
+        savePersonas()
+    }
+
+    /** 删除自定义角色卡（内置三个不许删），同时清理引用它的空会话。 */
+    fun deletePersona(id: String) {
+        if (id in builtinPersonaIds) return
+        personas.removeAll { it.id == id }
+        savePersonas()
+        cleanupSessionsForPersona(id)
+    }
+
+    /** 会话清理：从 characterIds 过滤指定角色；过滤后为空的会话整条删除（含消息文件）。 */
+    private fun cleanupSessionsForPersona(id: String) {
+        sessions.toList().forEach { s ->
+            if (id in s.characterIds) {
+                val rest = s.characterIds - id
+                val idx = sessions.indexOfFirst { it.id == s.id }
+                if (idx < 0) return@forEach
+                if (rest.isEmpty()) {
+                    sessions.removeAt(idx)
+                    runCatching { messageFile(s.id).delete() }
+                    if (activeSessionId == s.id) {
+                        activeSessionId = null
+                        messages.clear()
+                    }
+                } else {
+                    sessions[idx] = s.copy(characterIds = rest)
+                }
+            }
+        }
+        saveStore()
+    }
 
     // ---- 状态 ----
     val sessions = mutableStateListOf<Session>()
@@ -72,6 +166,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     internal var llmKey: String = ""
     internal var llmModel: String = ""
 
+    // ---- 长期记忆（M5 任务 B）----
+    /** 每角色一份 JSON 记忆存储（files/memories/<personaId>.json）。 */
+    internal val memoryStore = MemoryStoreJson(app)
+    /** 记忆提炼器：由 ChatWiring/MainActivity 注入；为空或异常一律静默跳过。 */
+    internal var memoryExtractor: MemoryExtractor? = null
+
     private val dir: File get() = File(getApplication<Application>().filesDir, "chat_voices").apply { mkdirs() }
     internal var voiceRecorder: ChatVoiceRecorder? = null
     internal var voicePlayer: ChatVoicePlayer? = null
@@ -86,6 +186,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        loadPersonas()
         loadStore()
         LlmRuntime.init(getApplication())
     }
@@ -115,6 +216,37 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
         saveStore()
         saveMessages(s.id)
+    }
+
+    /** M5 任务 C：新建单聊（isGroup=false，characterIds 只有一个角色），插入问候语。逻辑复用 newGroup。 */
+    fun newSingle(personaId: String) {
+        val s = Session(
+            id = "s" + System.currentTimeMillis(),
+            title = persona(personaId).name,
+            isGroup = false,
+            characterIds = listOf(personaId),
+        )
+        sessions.add(0, s)
+        saveStore()
+        openSession(s.id)
+        val p = persona(personaId)
+        append(ChatMessage(id = newId(), sessionId = s.id, senderId = p.id, isMine = false,
+            text = p.greeting, voicePath = null, voiceDurationSec = 0, timestamp = System.currentTimeMillis()))
+        saveStore()
+        saveMessages(s.id)
+    }
+
+    /** M5 任务 C：删除整条会话（store 移除 + 删消息文件 + 写回）。 */
+    fun deleteSession(id: String) {
+        val idx = sessions.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        sessions.removeAt(idx)
+        runCatching { messageFile(id).delete() }
+        if (activeSessionId == id) {
+            activeSessionId = null
+            messages.clear()
+        }
+        saveStore()
     }
 
     /** App 内一键下载本地模型（ModelScope 国内 CDN，断点续传）。 */
@@ -187,6 +319,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         System.currentTimeMillis()))
                     saveMessages(sid)
                 }
+                // M5 任务 B：回复成功后异步提炼长期记忆（失败静默）
+                launchMemoryExtraction(sid, persona)
             } catch (t: Throwable) {
                 withContext(Dispatchers.Main) {
                     error = UiText.literal("回复失败：${t.message?.take(120) ?: t.javaClass.simpleName}")
@@ -211,10 +345,37 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         return LlmClient(llmUrl, llmKey, llmModel).chat(history)
     }
 
+    /** M5 任务 B：回复成功后异步提炼记忆——最近 12 条（含刚生成的回复），全部异常静默。 */
+    private fun launchMemoryExtraction(sid: String, persona: CharacterPersona) {
+        val extractor = memoryExtractor ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val recent = loadMessages(sid).takeLast(12)
+                val facts = extractor.extract(persona, recent)
+                facts.filter { it.isNotBlank() }.forEach { memoryStore.add(persona.id, it) }
+            } catch (_: Throwable) {
+                // 记忆提炼失败不影响聊天主流程
+            }
+        }
+    }
+
+    /** 某角色的全部长期记忆（时间升序），供记忆管理页展示。 */
+    fun memoriesOf(pid: String): List<MemoryEntry> = memoryStore.load(pid)
+
+    /** 删除某角色的一条记忆。 */
+    fun deleteMemory(pid: String, mid: String) { memoryStore.remove(pid, mid) }
+
+    /** 清空某角色的全部长期记忆。 */
+    fun clearMemories(pid: String) { memoryStore.clear(pid) }
+
     private fun buildLlmHistory(session: Session, persona: CharacterPersona, userText: String):
         List<Pair<String, String>> {
+        // M5 任务 B：system prompt 末尾追加该角色的长期记忆段
+        val memorySection = memoryStore.load(persona.id).takeIf { it.isNotEmpty() }
+            ?.joinToString("\n", prefix = "\n\n[你对用户的长期记忆]\n") { "- ${it.text}" }
+            .orEmpty()
         val out = mutableListOf<Pair<String, String>>(
-            "system" to (persona.systemPrompt + if (session.isGroup) " 你在多人聊天室里，按自己人设自然插话。" else "")
+            "system" to (persona.systemPrompt + if (session.isGroup) " 你在多人聊天室里，按自己人设自然插话。" else "") + memorySection
         )
         messages.takeLast(24).forEach { m ->
             if (m.voicePath != null) return@forEach // 语音消息暂不进上下文（M4 补转录）
@@ -253,6 +414,23 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 sessions.add(Session(p.id, p.name, false, listOf(p.id)))
             }
             saveStore()
+        } else {
+            // M5 任务 A：清掉引用已删角色的会话；characterIds 空的会话整条删除
+            var changed = false
+            sessions.toList().forEach { s ->
+                val kept = s.characterIds.filter { cid -> personas.any { it.id == cid } }
+                val idx = sessions.indexOfFirst { it.id == s.id }
+                if (idx < 0) return@forEach
+                if (kept.isEmpty()) {
+                    sessions.removeAt(idx)
+                    runCatching { messageFile(s.id).delete() }
+                    changed = true
+                } else if (kept != s.characterIds) {
+                    sessions[idx] = s.copy(characterIds = kept)
+                    changed = true
+                }
+            }
+            if (changed) saveStore()
         }
     }
 

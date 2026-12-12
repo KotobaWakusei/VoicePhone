@@ -1,5 +1,6 @@
 package dev.ygkali.vocalchat.chat
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,7 +34,7 @@ import dev.ygkali.vocalchat.llm.LlmRuntime
 import dev.ygkali.vocalchat.studio.StudioViewModel
 
 /**
- * M4 设置页：本地模型管理（一键下载 / 进度 / 状态）+ 语音转文字说明。
+ * M4/M5 设置页：本地模型管理（一键下载 / 进度 / 状态）+ 语音转文字说明 + 角色人设入口。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,6 +43,7 @@ fun ChatSettingsPage(
     chat: ChatViewModel,
     onBack: () -> Unit,
     onOpenCall: () -> Unit,
+    onOpenPersonaEditor: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -106,6 +108,14 @@ fun ChatSettingsPage(
                         Text(if (asrDir.isBlank()) "未配置模型目录——请在「通话模型」页选择 SenseVoice 模型后，语音条自动转文字"
                         else "已配置：$asrDir")
                     },
+                )
+
+                Text("角色人设", style = MaterialTheme.typography.titleMedium)
+                ListItem(
+                    headlineContent = { Text("角色人设卡") },
+                    supportingContent = { Text("编辑初音未来 / 镜音连 / 镜音铃的人设、问候语与主题色，或新建自定义角色") },
+                    trailingContent = { Text("›", style = MaterialTheme.typography.titleLarge) },
+                    modifier = Modifier.clickable { onOpenPersonaEditor() },
                 )
 
                 Text("关于", style = MaterialTheme.typography.titleMedium)

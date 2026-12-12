@@ -5,7 +5,7 @@ import java.io.File
 
 /**
  * M3 接线层：把 StudioViewModel 里已有的 LLM 配置喂给 ChatViewModel，
- * 并提供录音/播放实例。
+ * 并提供录音/播放/记忆提炼实例。
  */
 object ChatWiring {
     /** 每次 ChatViewModel 创建时调用一次，注入共享配置与录音组件。 */
@@ -16,5 +16,7 @@ object ChatWiring {
         val app = chat.getApplication<android.app.Application>()
         chat.voiceRecorder = ChatVoiceRecorder { File(app.filesDir, "chat_voices") }
         chat.voicePlayer = ChatVoicePlayer()
+        // M5 任务 B：注入长期记忆提炼器（本地模型优先，云端兜底），每次调用取最新配置
+        chat.memoryExtractor = LlmMemoryExtractor { Triple(chat.llmUrl, chat.llmKey, chat.llmModel) }
     }
 }

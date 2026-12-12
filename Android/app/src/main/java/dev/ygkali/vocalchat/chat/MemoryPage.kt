@@ -1,0 +1,156 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package dev.ygkali.vocalchat.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// 风格常量与 ChatScreens.kt 同值（各文件私有，不跨文件引用别人的 private 常量）
+private val PageBg = Color(0xFFECECF4)
+private val Purple = Color(0xFF7C4DFF)
+private val ItemBg = Color(0xFFF3F0FB)
+private val InkDark = Color(0xFF1C1B1F)
+private val InkSoft = Color(0xFF6B6685)
+
+/**
+ * M5 任务 C：角色长期记忆管理页。
+ * 列表展示 chat.memoriesOf(personaId)，单条删除 / 顶栏「清空记忆」（AlertDialog 确认），空态友好文案。
+ * 依赖任务 B 在 ChatViewModel 提供的 memoriesOf(pid) / deleteMemory(pid, mid) / clearMemories(pid)。
+ */
+@Composable
+fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
+    val persona = chat.personas.firstOrNull { it.id == personaId }
+    // memoriesOf 返回普通 List 而非状态，用 rev 计数在删除/清空后触发重算
+    var rev by remember { mutableIntStateOf(0) }
+    val memories = remember(rev) { chat.memoriesOf(personaId) }
+    var confirmClear by remember { mutableStateOf(false) }
+
+    Scaffold(
+        containerColor = PageBg,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                },
+                title = {
+                    Column {
+                        Text(
+                            persona?.let { "${it.name} 的记忆" } ?: "角色记忆",
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = InkDark,
+                        )
+                        Text("共 ${memories.size} 条", style = MaterialTheme.typography.labelSmall, color = InkSoft)
+                    }
+                },
+                actions = {
+                    IconButton(
+                        enabled = memories.isNotEmpty(),
+                        onClick = { confirmClear = true },
+                    ) { Icon(Icons.Outlined.Delete, "清空记忆", tint = InkSoft) }
+                },
+            )
+        },
+    ) { padding ->
+        if (memories.isEmpty()) {
+            Box(
+                Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "还没有记住关于你的事，多聊聊吧",
+                    color = InkSoft,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(memories, key = { it.id }) { m ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(ItemBg, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(m.text, style = MaterialTheme.typography.bodyMedium, color = InkDark)
+                            Text(
+                                formatMemoryTime(m.timestamp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkSoft,
+                            )
+                        }
+                        IconButton(onClick = {
+                            chat.deleteMemory(personaId, m.id)
+                            rev++
+                        }) { Icon(Icons.Outlined.Delete, "删除", tint = InkSoft) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("清空记忆") },
+            text = { Text("将删除${persona?.name ?: "该角色"}记下的全部长期记忆，且无法恢复。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    chat.clearMemories(personaId)
+                    rev++
+                }) { Text("清空", color = Purple) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text("取消") }
+            },
+        )
+    }
+}
+
+private fun formatMemoryTime(ts: Long): String =
+    if (ts <= 0L) "" else SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(ts))
