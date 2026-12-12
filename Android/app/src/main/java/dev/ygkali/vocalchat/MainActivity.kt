@@ -21,7 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import dev.ygkali.vocalchat.studio.AppUpdateViewModel
 import dev.ygkali.vocalchat.studio.StudioOutput
-import dev.ygkali.vocalchat.studio.StudioScreen
+import dev.ygkali.vocalchat.chat.ChatHost
 import dev.ygkali.vocalchat.studio.StudioTheme
 import dev.ygkali.vocalchat.studio.StudioViewModel
 import java.io.File
@@ -77,31 +77,7 @@ class MainActivity : ComponentActivity() {
         avatarCameraPath = savedInstanceState?.getString("avatar_camera_path")
         setContent {
             StudioTheme(studio.theme) {
-                StudioScreen(studio,
-                    pickReference = { referencePicker.launch(arrayOf("audio/*")) },
-                    pickAvatar = ::chooseAvatarPhoto,
-                    takeAvatarPhoto = ::takeAvatarPhoto,
-                    recordReference = {
-                        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-                            studio.startReferenceRecording()
-                        else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-                    },
-                    pickCheckpoint = { first ->
-                        (if (first) firstCheckpointPicker else secondCheckpointPicker).launch(arrayOf("*/*"))
-                    },
-                    pickRuntimePackage = {
-                        runtimePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                    },
-                    saveAudio = { output ->
-                        exportPath = output.path
-                        outputPicker.launch("${getString(R.string.app_name)}-${output.voiceName}-${System.currentTimeMillis()}.wav")
-                    },
-                    shareAudio = ::share,
-                    sendQqAudio = { output ->
-                        startActivity(Intent(this, dev.ygkali.vocalchat.qqvoice.QqVoiceActivity::class.java)
-                            .putExtra("wav_path", output.path))
-                    },
-                )
+                ChatHost(studio)
             }
         }
     }

@@ -1,0 +1,580 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+
+package dev.ygkali.vocalchat.chat
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.ygkali.vocalchat.core.i18n.UiText
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlin.random.Random
+import kotlinx.coroutines.delay
+
+private val PageBg = Color(0xFFECECF4)
+private val Purple = Color(0xFF7C4DFF)
+private val ItemBg = Color(0xFFF3F0FB)
+private val InputBg = Color(0xFFEFEBFA)
+private val InkDark = Color(0xFF1C1B1F)
+private val InkSoft = Color(0xFF6B6685)
+private val RecRed = Color(0xFFE53935)
+
+@Composable
+fun SessionsPage(chat: ChatViewModel, onOpenSettings: () -> Unit, onOpenCall: () -> Unit) {
+    val snackbar = rememberErrorSnackbar(chat)
+    var showNewGroup by remember { mutableStateOf(false) }
+
+    Scaffold(
+        containerColor = PageBg,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text("VocalChat", fontWeight = FontWeight.Bold, color = InkDark) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
+                actions = {
+                    IconButton(onClick = onOpenCall) { Icon(Icons.Outlined.Call, "通话") }
+                    IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "设置") }
+                },
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showNewGroup = true },
+                containerColor = Purple,
+                contentColor = Color.White,
+            ) {
+                Icon(Icons.Filled.Add, "新建群聊")
+            }
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(chat.sessions, key = { it.id }) { s ->
+                SessionItem(chat, s)
+            }
+        }
+    }
+    if (showNewGroup) NewGroupDialog(chat) { showNewGroup = false }
+}
+
+@Composable
+private fun SessionItem(chat: ChatViewModel, s: Session) {
+    val firstPersona = chat.personas.firstOrNull { it.id == s.characterIds.firstOrNull() }
+    val avatarBg = firstPersona?.let { Color(it.colorHex) } ?: Purple
+    val last = chat.messages.lastOrNull { it.sessionId == s.id }
+    val preview = when {
+        last == null -> ""
+        last.voicePath != null -> "[语音]"
+        else -> last.text ?: ""
+    }
+    val time = formatTime(last?.timestamp ?: 0L)
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(ItemBg)
+            .clickable { chat.openSession(s.id) }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        InitialAvatar(if (s.isGroup) s.title else firstPersona?.name ?: s.title, avatarBg, 44.dp)
+        Column(Modifier.weight(1f)) {
+            Text(s.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = InkDark)
+            if (preview.isNotEmpty()) {
+                Text(
+                    preview,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkSoft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (time.isNotEmpty()) {
+            Text(time, style = MaterialTheme.typography.labelSmall, color = InkSoft)
+        }
+    }
+}
+
+@Composable
+private fun NewGroupDialog(chat: ChatViewModel, onDismiss: () -> Unit) {
+    val selected = remember { mutableStateListOf<String>() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("新建群聊") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                chat.personas.forEach { p ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                if (p.id in selected) selected.remove(p.id) else selected.add(p.id)
+                            }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Checkbox(
+                            checked = p.id in selected,
+                            onCheckedChange = { on ->
+                                if (on) selected.add(p.id) else selected.remove(p.id)
+                            },
+                        )
+                        InitialAvatar(p.name, Color(p.colorHex), 32.dp, MaterialTheme.typography.labelMedium)
+                        Text(p.name)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selected.isNotEmpty(),
+                onClick = {
+                    chat.newGroup(selected.toList())
+                    onDismiss()
+                },
+            ) { Text("创建") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
+@Composable
+fun ChatThreadPage(chat: ChatViewModel, onBack: () -> Unit, onOpenCall: () -> Unit) {
+    val session = chat.sessions.firstOrNull { it.id == chat.activeSessionId }
+    val snackbar = rememberErrorSnackbar(chat)
+    val listState = rememberLazyListState()
+    var input by remember { mutableStateOf("") }
+    var recording by remember { mutableStateOf(false) }
+    var recordSecs by remember { mutableIntStateOf(0) }
+    var playingPath by remember { mutableStateOf<String?>(null) }
+
+    BackHandler(enabled = recording) {
+        chat.voiceRecorder?.cancel()
+        recording = false
+        recordSecs = 0
+    }
+    LaunchedEffect(recording) {
+        while (recording) {
+            delay(1000)
+            recordSecs++
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            playingPath = chat.voicePlayer?.playingPath
+            delay(300)
+        }
+    }
+    LaunchedEffect(chat.messages.size) {
+        if (chat.messages.isNotEmpty()) listState.animateScrollToItem(chat.messages.lastIndex)
+    }
+
+    Scaffold(
+        containerColor = PageBg,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                },
+                title = {
+                    Column {
+                        Text(
+                            session?.title ?: "聊天",
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = InkDark,
+                        )
+                        Text("在线 · 本地引擎", style = MaterialTheme.typography.labelSmall, color = InkSoft)
+                    }
+                },
+                actions = { IconButton(onClick = onOpenCall) { Icon(Icons.Outlined.Call, "通话") } },
+            )
+        },
+        bottomBar = {
+            Column {
+                if (chat.isReplying) TypingDots()
+                InputBar(
+                    input = input,
+                    onInput = { input = it },
+                    onSend = {
+                        val body = input.trim()
+                        if (body.isNotEmpty()) {
+                            chat.sendText(body)
+                            input = ""
+                        }
+                    },
+                    recording = recording,
+                    recordSecs = recordSecs,
+                    onMic = {
+                        val rec = chat.voiceRecorder
+                        if (!recording) {
+                            if (rec?.start() == true) {
+                                recording = true
+                                recordSecs = 0
+                            }
+                        } else {
+                            val path = rec?.recordingPath
+                            val sec = rec?.stop() ?: 0
+                            recording = false
+                            recordSecs = 0
+                            if (sec > 0 && path != null) chat.sendVoice(path, sec)
+                        }
+                    },
+                )
+            }
+        },
+    ) { padding ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(chat.messages, key = { it.id }) { m ->
+                MessageRow(
+                    chat = chat,
+                    m = m,
+                    group = session?.isGroup == true,
+                    playing = m.voicePath != null && playingPath == m.voicePath,
+                    onTogglePlay = { path ->
+                        playingPath = if (chat.voicePlayer?.toggle(path) == true) path else null
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageRow(
+    chat: ChatViewModel,
+    m: ChatMessage,
+    group: Boolean,
+    playing: Boolean,
+    onTogglePlay: (String) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val persona = if (m.isMine) null else chat.personas.firstOrNull { it.id == m.senderId }
+    val bubbleColor = if (m.isMine) Purple else Color.White
+    val contentColor = if (m.isMine) Color.White else InkDark
+    Row(Modifier.fillMaxWidth()) {
+        if (!m.isMine && group) {
+            InitialAvatar(persona?.name ?: "·", persona?.let { Color(it.colorHex) } ?: Purple, 28.dp,
+                MaterialTheme.typography.labelMedium)
+        }
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = if (m.isMine) Alignment.End else Alignment.Start,
+        ) {
+            if (!m.isMine && group) {
+                Text(
+                    persona?.name ?: "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSoft,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                )
+            }
+            Box {
+                Column(
+                    Modifier.clip(RoundedCornerShape(14.dp))
+                        .background(bubbleColor)
+                        .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
+                ) {
+                    val path = m.voicePath
+                    if (path != null) {
+                        VoiceContent(path, m.voiceDurationSec, m.isMine, playing) { onTogglePlay(path) }
+                    } else {
+                        Text(
+                            m.text ?: "",
+                            color = contentColor,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        )
+                    }
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("删除") },
+                        onClick = {
+                            menuOpen = false
+                            chat.deleteMessage(m.id)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceContent(
+    path: String,
+    durationSec: Int,
+    mine: Boolean,
+    playing: Boolean,
+    onToggle: () -> Unit,
+) {
+    val tint = if (mine) Color.White else Purple
+    Row(
+        Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            Modifier.size(30.dp)
+                .clip(CircleShape)
+                .background(tint.copy(alpha = if (mine) 0.25f else 0.12f))
+                .clickable(onClick = onToggle),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (playing) {
+                StopGlyph(tint, Modifier.size(12.dp))
+            } else {
+                Icon(Icons.Filled.PlayArrow, "播放", tint = tint, modifier = Modifier.size(18.dp))
+            }
+        }
+        Waveform(path, tint)
+        Text("${durationSec}″", color = tint, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun Waveform(seed: String, tint: Color) {
+    val heights = remember(seed) {
+        val r = Random(seed.hashCode())
+        List(8) { r.nextInt(8, 26) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        heights.forEach { h ->
+            Box(Modifier.width(3.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(tint))
+        }
+    }
+}
+
+@Composable
+private fun InputBar(
+    input: String,
+    onInput: (String) -> Unit,
+    onSend: () -> Unit,
+    recording: Boolean,
+    recordSecs: Int,
+    onMic: () -> Unit,
+) {
+    Surface(color = InputBg) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (recording) {
+                Text(
+                    "录音中… ${recordSecs}s",
+                    color = RecRed,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                TextField(
+                    value = input,
+                    onValueChange = onInput,
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("说点什么…") },
+                    shape = RoundedCornerShape(22.dp),
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { onSend() }),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                )
+            }
+            Box(
+                Modifier.size(46.dp)
+                    .clip(CircleShape)
+                    .background(if (recording) RecRed else Purple)
+                    .clickable(onClick = onMic),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (recording) StopGlyph(Color.White, Modifier.size(15.dp)) else MicGlyph(Color.White, Modifier.size(24.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TypingDots() {
+    val transition = rememberInfiniteTransition(label = "typing")
+    Row(
+        Modifier.padding(start = 16.dp, top = 4.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        repeat(3) { i ->
+            val alpha by transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse, initialStartOffset = StartOffset(i * 220)),
+                label = "dot$i",
+            )
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Purple.copy(alpha = alpha)))
+        }
+    }
+}
+
+@Composable
+private fun InitialAvatar(label: String, bg: Color, size: Dp, style: TextStyle = MaterialTheme.typography.titleMedium) {
+    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+        Text(
+            if (label.isEmpty()) "·" else label.take(1),
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            style = style,
+        )
+    }
+}
+
+@Composable
+private fun MicGlyph(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val line = w * 0.08f
+        val cx = w / 2f
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(cx - w * 0.17f, h * 0.10f),
+            size = Size(w * 0.34f, h * 0.40f),
+            cornerRadius = CornerRadius(w * 0.17f, w * 0.17f),
+        )
+        drawArc(
+            color = tint,
+            startAngle = 0f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(cx - w * 0.26f, h * 0.24f),
+            size = Size(w * 0.52f, h * 0.44f),
+            style = Stroke(width = line, cap = StrokeCap.Round),
+        )
+        drawLine(tint, Offset(cx, h * 0.68f), Offset(cx, h * 0.88f), strokeWidth = line, cap = StrokeCap.Round)
+        drawLine(tint, Offset(cx - w * 0.16f, h * 0.88f), Offset(cx + w * 0.16f, h * 0.88f), strokeWidth = line, cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun StopGlyph(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        drawRoundRect(color = tint, cornerRadius = CornerRadius(size.width * 0.2f, size.width * 0.2f))
+    }
+}
+
+@Composable
+private fun rememberErrorSnackbar(chat: ChatViewModel): SnackbarHostState {
+    val state = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    var shown by remember { mutableStateOf<UiText?>(null) }
+    LaunchedEffect(chat.error) {
+        val e = chat.error ?: return@LaunchedEffect
+        if (e !== shown) {
+            shown = e
+            state.showSnackbar(e.resolve(resources), withDismissAction = true)
+        }
+    }
+    return state
+}
+
+private fun formatTime(ts: Long): String {
+    if (ts <= 0L) return ""
+    val now = Calendar.getInstance()
+    val then = Calendar.getInstance().apply { timeInMillis = ts }
+    val pattern = if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
+        now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
+    ) "HH:mm" else "MM-dd"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(ts))
+}
