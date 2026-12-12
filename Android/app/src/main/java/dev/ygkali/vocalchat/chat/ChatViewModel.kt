@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import dev.ygkali.vocalchat.R
 import dev.ygkali.vocalchat.core.i18n.UiText
 import dev.ygkali.vocalchat.llm.LlmClient
+import dev.ygkali.vocalchat.llm.LlmRuntime
+import dev.ygkali.vocalchat.llm.ModelDownloader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +60,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var error by mutableStateOf<UiText?>(null)
         private set
+    var isDownloading by mutableStateOf(false)
+        private set
+    var downloadProgress by mutableStateOf(0f)
+        private set
 
     private val store: File get() = File(getApplication<Application>().filesDir, "chat_store.json")
 
@@ -70,7 +76,19 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     internal var voiceRecorder: ChatVoiceRecorder? = null
     internal var voicePlayer: ChatVoicePlayer? = null
 
-    init { loadStore() }
+    /** 语音条转文字（M4）：通话栈同款 SenseVoice，文件一次性解码。模型未配置返回 null。 */
+    fun transcribeVoice(path: String): String? {
+        val app = getApplication<Application>()
+        val repo = dev.ygkali.vocalchat.AppSettingsRepository(app)
+        val dir = repo.asrLocalModelDir
+        if (dir.isBlank()) return null
+        return dev.ygkali.vocalchat.chat.VoiceTranscriber.decodeM4aToText(app, path, dir, repo.asrTokensPath)
+    }
+
+    init {
+        loadStore()
+        LlmRuntime.init(getApplication())
+    }
 
     // ---- 会话管理 ----
     fun openSession(id: String) {
@@ -99,6 +117,26 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         saveMessages(s.id)
     }
 
+    /** App 内一键下载本地模型（ModelScope 国内 CDN，断点续传）。 */
+    fun downloadModel() {
+        if (isDownloading) return
+        isDownloading = true
+        downloadProgress = 0f
+        viewModelScope.launch {
+            try {
+                val dir = File(getApplication<Application>().filesDir, "models")
+                ModelDownloader.download(dir) { p -> downloadProgress = p }
+                downloadProgress = 1f
+                error = UiText.literal("本地模型已就绪，接下来发消息走本地推理")
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                error = UiText.literal("下载失败：${t.message?.take(120) ?: t.javaClass.simpleName}")
+            } finally {
+                isDownloading = false
+            }
+        }
+    }
+
     // ---- 消息 ----
     fun sendText(text: String) {
         val sid = activeSessionId ?: return
@@ -115,7 +153,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         if (isReplying) return
         append(ChatMessage(newId(), sid, "me", true, null, path, durationSec, System.currentTimeMillis()))
         saveMessages(sid)
-        // M3 先做语音条收发展示；语音转文字进 LLM 的链路在 M4 接 SenseVoice
+        // M4：语音条本地转文字（SenseVoice），有文字就走完整回复链路（本地LLM优先）
+        viewModelScope.launch(Dispatchers.IO) {
+            val text = runCatching { transcribeVoice(path) }.getOrNull()
+            if (!text.isNullOrBlank()) {
+                withContext(Dispatchers.Main) {
+                    append(ChatMessage(newId(), sid, "me", true, "🎤 $text", null, 0, System.currentTimeMillis()))
+                    saveMessages(sid)
+                    requestReplies(sid, text)
+                }
+            }
+        }
     }
 
     fun deleteMessage(id: String) {
@@ -133,8 +181,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         isReplying = true
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val client = LlmClient(llmUrl, llmKey, llmModel)
-                val reply = client.chat(history)
+                val reply = replyLocalFirst(history) ?: replyCloud(history)
                 withContext(Dispatchers.Main) {
                     append(ChatMessage(newId(), sid, persona.id, false, reply.ifEmpty { "…" }, null, 0,
                         System.currentTimeMillis()))
@@ -148,6 +195,20 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.Main) { isReplying = false }
             }
         }
+    }
+
+    /** 本地模型优先；模型未就绪或推理失败返回 null。 */
+    private fun replyLocalFirst(history: List<Pair<String, String>>): String? {
+        if (!LlmRuntime.isModelReady()) return null
+        val system = history.firstOrNull { it.first == "system" }?.second.orEmpty()
+        val user = history.filter { it.first == "user" }.joinToString("\n") { it.second }
+        return LlmRuntime.chat(system, user)
+    }
+
+    /** 云端 LLM 兜底；未配置抛出（交给 catch 转成友好提示）。 */
+    private fun replyCloud(history: List<Pair<String, String>>): String {
+        if (llmUrl.isBlank()) throw IllegalStateException("未配置云端 LLM，且本地模型尚未下载")
+        return LlmClient(llmUrl, llmKey, llmModel).chat(history)
     }
 
     private fun buildLlmHistory(session: Session, persona: CharacterPersona, userText: String):

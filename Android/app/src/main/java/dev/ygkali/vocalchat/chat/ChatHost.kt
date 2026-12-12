@@ -36,6 +36,7 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
         )
         ChatRoute.SETTINGS -> ChatSettingsPage(
             studio = studio,
+            chat = chat,
             onBack = { route = ChatRoute.SESSIONS },
             onOpenCall = { route = ChatRoute.CALL },
         )
