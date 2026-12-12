@@ -3,7 +3,7 @@
 #include <jni.h>
 
 extern "C" JNIEXPORT jint JNICALL
-Java_dev_renakoni_voicebox_core_DeviceFacts_queryHexagonArch(JNIEnv*, jclass) {
+Java_dev_ygkali_vocalchat_core_DeviceFacts_queryHexagonArch(JNIEnv*, jclass) {
     void* rpc = dlopen("libcdsprpc.so", RTLD_NOW | RTLD_LOCAL);
     if (!rpc) return 0;
     using Control = int (*)(uint32_t, void*, uint32_t);
