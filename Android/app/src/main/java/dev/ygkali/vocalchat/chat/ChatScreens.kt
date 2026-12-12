@@ -3,6 +3,12 @@
 package dev.ygkali.vocalchat.chat
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
@@ -230,6 +236,15 @@ fun ChatThreadPage(chat: ChatViewModel, onBack: () -> Unit, onOpenCall: () -> Un
     var recording by remember { mutableStateOf(false) }
     var recordSecs by remember { mutableIntStateOf(0) }
     var playingPath by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val recordPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted && chat.voiceRecorder?.start() == true) {
+            recording = true
+            recordSecs = 0
+        }
+    }
 
     BackHandler(enabled = recording) {
         chat.voiceRecorder?.cancel()
@@ -291,18 +306,24 @@ fun ChatThreadPage(chat: ChatViewModel, onBack: () -> Unit, onOpenCall: () -> Un
                     recording = recording,
                     recordSecs = recordSecs,
                     onMic = {
-                        val rec = chat.voiceRecorder
-                        if (!recording) {
-                            if (rec?.start() == true) {
-                                recording = true
-                                recordSecs = 0
-                            }
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+                            != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            recordPermission.launch(Manifest.permission.RECORD_AUDIO)
                         } else {
-                            val path = rec?.recordingPath
-                            val sec = rec?.stop() ?: 0
-                            recording = false
-                            recordSecs = 0
-                            if (sec > 0 && path != null) chat.sendVoice(path, sec)
+                            val rec = chat.voiceRecorder
+                            if (!recording) {
+                                if (rec?.start() == true) {
+                                    recording = true
+                                    recordSecs = 0
+                                }
+                            } else {
+                                val path = rec?.recordingPath
+                                val sec = rec?.stop() ?: 0
+                                recording = false
+                                recordSecs = 0
+                                if (sec > 0 && path != null) chat.sendVoice(path, sec)
+                            }
                         }
                     },
                 )
