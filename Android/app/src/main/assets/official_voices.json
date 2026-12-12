@@ -1,0 +1,90 @@
+{
+  "baseUrl": "https://github.com/KotobaWakusei/VoicePhone/releases/download/voicephone-voices-v1",
+  "manifest": "gptsovits-voices.json",
+  "roles": [
+    {
+      "id": "miku",
+      "displayName": "初音未来",
+      "assets": [
+        {
+          "file": "miku-gpt-e15.ckpt",
+          "bytes": 155312502,
+          "sha256": "03d918b0dea923afb87188b4ada68a024e409b521da0dac267327f4723b625de"
+        },
+        {
+          "file": "miku-sovits-e8_s96.pth",
+          "bytes": 172764597,
+          "sha256": "819b42e13d4d3a93787aabac77f0f55608697a8e7239f456c583593c1ef0a5de"
+        },
+        {
+          "file": "miku-references.zip",
+          "bytes": 2224296,
+          "sha256": "c19f1ce18a7824ffd3eb5767c33e321e72b5f34b7407869dfb0e7f7d3868283c",
+          "unpack": true
+        }
+      ],
+      "reference": {
+        "zipEntry": "prompt.wav",
+        "transcript": "こんにちは、初音ミクです。今日はいい天気ですね。",
+        "language": "ja",
+        "seconds": 5.78
+      }
+    },
+    {
+      "id": "len",
+      "displayName": "镜音连",
+      "assets": [
+        {
+          "file": "len-gpt-e15.ckpt",
+          "bytes": 155312438,
+          "sha256": "c4603b81c3ce7e560e04d2c915f0537f3d8c3a402d232eb2abb796647e4305aa"
+        },
+        {
+          "file": "len-sovits-e8_s96.pth",
+          "bytes": 172764533,
+          "sha256": "a37892002a6ba7318fd1a1166a8ee4c6307ac3d322e42c3d26a054496fbfb1f4"
+        },
+        {
+          "file": "len-references.zip",
+          "bytes": 2224292,
+          "sha256": "d88ef6fb03f46dc5f26e8030d496c51e00ec212d5b01817be9b30f5c1b9d678e",
+          "unpack": true
+        }
+      ],
+      "reference": {
+        "zipEntry": "prompt.wav",
+        "transcript": "こんにちは、レンです。今日はいい天気ですね。",
+        "language": "ja",
+        "seconds": 5.78
+      }
+    },
+    {
+      "id": "rin",
+      "displayName": "镜音铃",
+      "assets": [
+        {
+          "file": "rin-gpt-e15.ckpt",
+          "bytes": 155312438,
+          "sha256": "32bdf59d2f11ba64d74b5aa06b9d7620486b4368076339710bcac6fe46a12734"
+        },
+        {
+          "file": "rin-sovits-e8_s96.pth",
+          "bytes": 172764533,
+          "sha256": "c4685059a51020f7dd9e36e7f63eeba98841ec0bebfb4d5da02c9dc852df1883"
+        },
+        {
+          "file": "rin-references.zip",
+          "bytes": 2224116,
+          "sha256": "fc603e1a965f05e9c3e0173b79e33e1984cd012aee82244c1a3094944692965c",
+          "unpack": true
+        }
+      ],
+      "reference": {
+        "zipEntry": "prompt.wav",
+        "transcript": "こんにちは、リンです。今日はいい天気ですね。",
+        "language": "ja",
+        "seconds": 5.78
+      }
+    }
+  ]
+}

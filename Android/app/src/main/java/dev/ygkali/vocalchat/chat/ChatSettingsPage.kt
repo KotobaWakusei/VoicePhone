@@ -24,14 +24,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.ygkali.vocalchat.llm.LlmRuntime
 import dev.ygkali.vocalchat.studio.StudioViewModel
+import dev.ygkali.vocalchat.studio.official.OfficialVoiceCatalog
+import dev.ygkali.vocalchat.studio.official.OfficialVoiceInstaller
+import kotlinx.coroutines.launch
 
 /**
  * M4/M5 设置页：本地模型管理（一键下载 / 进度 / 状态）+ 语音转文字说明 + 角色人设入口。
@@ -117,6 +125,60 @@ fun ChatSettingsPage(
                     trailingContent = { Text("›", style = MaterialTheme.typography.titleLarge) },
                     modifier = Modifier.clickable { onOpenPersonaEditor() },
                 )
+
+                Text("角色音色", style = MaterialTheme.typography.titleMedium)
+                val appContext = LocalContext.current.applicationContext
+                val voiceInstaller = remember {
+                    OfficialVoiceInstaller(appContext).apply { onInstalled = { studio.refreshResources() } }
+                }
+                val voiceScope = rememberCoroutineScope()
+                val installStates by voiceInstaller.states.collectAsState()
+                val voiceCatalog = remember { runCatching { OfficialVoiceCatalog.load(appContext) }.getOrNull() }
+                val installedVoices = remember(installStates) { voiceInstaller.installedRoles() }
+                voiceCatalog?.roles?.forEach { role ->
+                    val installState = installStates[role.id]
+                    val phase = installState?.phase
+                    val percent = installState?.percent
+                    val errorText = installState?.error
+                    val sizeMb = role.totalBytes / (1024 * 1024)
+                    val resources = LocalContext.current.resources
+                    ListItem(
+                        headlineContent = { Text(role.displayName) },
+                        supportingContent = {
+                            when {
+                                errorText != null -> Text(errorText.resolve(resources))
+                                phase == OfficialVoiceInstaller.Phase.DOWNLOAD ->
+                                    Text("下载中 ${percent ?: 0}% · 共约${sizeMb}MB，请保持网络畅通")
+                                phase == OfficialVoiceInstaller.Phase.IMPORT -> {
+                                    val detail = installState?.message?.resolve(resources)
+                                    Text("导入中 ${percent ?: 70}%${if (detail.isNullOrBlank()) "" else " · $detail"}")
+                                }
+                                role.id in installedVoices -> Text("已安装 · 全程离线可用")
+                                else -> Text("下载（约${sizeMb}MB）后，通话即可使用官方音色")
+                            }
+                        },
+                        trailingContent = {
+                            when {
+                                phase != null -> TextButton(onClick = { voiceInstaller.cancel(role.id) }) { Text("取消") }
+                                errorText != null -> Button(
+                                    onClick = { voiceScope.launch { voiceInstaller.installRole(role.id) } },
+                                ) { Text("重试") }
+                                role.id in installedVoices -> TextButton(
+                                    onClick = { voiceScope.launch { voiceInstaller.installRole(role.id, force = true) } },
+                                ) { Text("重新导入") }
+                                else -> Button(
+                                    onClick = { voiceScope.launch { voiceInstaller.installRole(role.id) } },
+                                ) { Text("下载") }
+                            }
+                        },
+                    )
+                    if (phase != null) {
+                        LinearProgressIndicator(
+                            progress = { (percent ?: 0) / 100f },
+                            Modifier.fillMaxWidth().height(6.dp),
+                        )
+                    }
+                }
 
                 Text("关于", style = MaterialTheme.typography.titleMedium)
                 ListItem(headlineContent = { Text("VocalChat") },
