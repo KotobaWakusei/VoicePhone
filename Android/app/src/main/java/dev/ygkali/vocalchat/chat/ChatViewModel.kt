@@ -295,6 +295,44 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         activeSessionId = id
         messages.clear()
         messages.addAll(loadMessages(id))
+        maybeProactiveGreeting(id)
+    }
+
+    /**
+     * M10 主动问候（借鉴 Open-LLM-VTuber proactive_speak_prompt）：进入会话时，
+     * 若超过 3 小时没说过话且不在回复中，角色主动发一条关心/搭话消息。
+     * 仅对非群聊生效（群聊多角色抢话很怪）；问候本身也走情感标签+可选语音链路。
+     */
+    private fun maybeProactiveGreeting(sid: String) {
+        if (isReplying) return
+        val session = sessions.firstOrNull { it.id == sid } ?: return
+        if (session.isGroup) return
+        val persona = persona(session.characterIds.first())
+        val lastTs = messages.lastOrNull()?.timestamp ?: return
+        val gapMs = System.currentTimeMillis() - lastTs
+        if (gapMs < PROACTIVE_GAP_MS) return
+        val gapHours = (gapMs / 3_600_000L).coerceAtMost(72)
+        isReplying = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                // 单轮请求：system 提示角色主动开口；历史最后一条用户新消息给上下文
+                val history = buildLlmHistory(session, persona, "[用户刚回到对话，距上次聊天约 $gapHours 小时；以你的口吻主动搭话或关心一句]")
+                val reply = replyLocalFirst(history) ?: replyCloud(history)
+                val (cleanReply, emotion) = Emotion.parseAndStrip(reply)
+                withContext(Dispatchers.Main) {
+                    append(ChatMessage(newId(), sid, persona.id, false, cleanReply.ifEmpty { "…好久不见" }, null, 0,
+                        System.currentTimeMillis(), emotion = emotion?.raw))
+                    saveMessages(sid)
+                }
+                if (voiceReplyEnabled && replySynth != null) {
+                    speakReply(Emotion.forSpeech(cleanReply) ?: cleanReply, persona.id, emotion)
+                }
+            } catch (_: Throwable) {
+                // 主动问候失败不影响进入会话
+            } finally {
+                withContext(Dispatchers.Main) { isReplying = false }
+            }
+        }
     }
 
     fun backToList() { activeSessionId = null }
@@ -630,6 +668,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun append(m: ChatMessage) { messages.add(m) }
+
+    private companion object {
+        /** M10：距上次消息超过该间隔，进会话时触发主动问候（3 小时）。 */
+        const val PROACTIVE_GAP_MS = 3 * 3_600_000L
+    }
 
     private fun newId() = System.currentTimeMillis().toString() + "-" + (0..999).random()
 
