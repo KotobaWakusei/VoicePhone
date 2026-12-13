@@ -80,6 +80,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -627,6 +628,8 @@ private fun MessageRow(
     onTogglePlay: (String) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var editingText by remember { mutableStateOf("") }
     val persona = if (m.isMine) null else chat.personas.firstOrNull { it.id == m.senderId }
     val bubbleColor = if (m.isMine) Purple else Color.White
     val contentColor = if (m.isMine) Color.White else InkDark
@@ -685,6 +688,17 @@ private fun MessageRow(
                             },
                         )
                     }
+                    // M15 编辑自己的文本消息（借鉴 Yume Companion message menu 的 edit）
+                    if (m.isMine && m.voicePath == null) {
+                        DropdownMenuItem(
+                            text = { Text("编辑") },
+                            onClick = {
+                                menuOpen = false
+                                editingText = m.text ?: ""
+                                editingId = m.id
+                            },
+                        )
+                    }
                     if (!m.isMine && m.text?.isNotBlank() == true) {
                         // M13 重新生成：删除本条及之后，以最后一条用户消息重发
                         DropdownMenuItem(
@@ -705,6 +719,30 @@ private fun MessageRow(
                 }
             }
         }
+    }
+
+    // M15 编辑对话框：改自己的文本消息
+    if (editingId == m.id) {
+        AlertDialog(
+            onDismissRequest = { editingId = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    chat.editMessage(m.id, editingText)
+                    editingId = null
+                }) { Text("保存", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { editingId = null }) { Text("取消") } },
+            title = { Text("编辑消息", fontWeight = FontWeight.Bold, color = InkDark) },
+            text = {
+                OutlinedTextField(
+                    value = editingText,
+                    onValueChange = { editingText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 6,
+                )
+            },
+        )
     }
 }
 

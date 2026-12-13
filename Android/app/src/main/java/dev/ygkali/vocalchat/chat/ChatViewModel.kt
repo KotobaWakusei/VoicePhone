@@ -474,6 +474,21 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** M13 复制文本：气泡长按菜单用（Yume Companion 同款 message menu 项）。 */
     fun copyText(messageId: String): String? = messages.firstOrNull { it.id == messageId }?.text
 
+    /**
+     * M15 编辑消息（借鉴 Yume Companion message menu 的 edit）：
+     * 只允许改自己的文本消息（角色的话不该由用户改写）；改完立即落盘。
+     */
+    fun editMessage(messageId: String, newText: String) {
+        val body = newText.trim()
+        if (body.isEmpty()) return
+        val idx = messages.indexOfFirst { it.id == messageId }
+        if (idx < 0) return
+        val m = messages[idx]
+        if (!m.isMine || m.voicePath != null) return
+        messages[idx] = m.copy(text = body)
+        activeSessionId?.let { saveMessages(it) }
+    }
+
     fun sendVoice(path: String, durationSec: Int) {
         val sid = activeSessionId ?: return
         if (isReplying) return
