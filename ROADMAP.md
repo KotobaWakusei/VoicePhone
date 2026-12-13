@@ -43,3 +43,6 @@
 ## M10-M11 借鉴轮（2026-12-13 完成，借鉴 Open-LLM-VTuber）
 - [x] M10 主动问候：进会话超 3 小时角色主动搭话（proactive_speak_prompt） —— 9232842
 - [x] M11 内心戏：括号舞台指示浅色斜体 + prompt 表达规则（think_tag_prompt） —— c6454b7
+
+## M12 借鉴轮（2026-12-13 完成，借鉴 Yume Companion diary agent）
+- [x] M12 后台自动日记：进会话当天没写过就静默补一篇，角色在你看不见时也在生活 —— 8581a78
