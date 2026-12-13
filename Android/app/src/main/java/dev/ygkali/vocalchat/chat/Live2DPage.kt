@@ -116,6 +116,15 @@ fun Live2DPage(chat: ChatViewModel, modifier: Modifier = Modifier) {
     LaunchedEffect(speaking) {
         web?.evaluateJavascript("window.Live2D&&Live2D.setSpeaking($speaking)", null)
     }
+
+    // 真实口型：振幅包络变化 -> setMouthTrack(数组, 帧长 ms)
+    LaunchedEffect(chat.mouthTrack) {
+        val json = chat.mouthTrack.joinToString(",") { it.toString() }
+        web?.evaluateJavascript(
+            "window.Live2D&&Live2D.setMouthTrack([$json],${chat.mouthFrameMs})",
+            null,
+        )
+    }
 }
 
 /** 情感名只含大写字母/下划线（Emotion.raw），防御性再转义一次引号反斜杠。 */

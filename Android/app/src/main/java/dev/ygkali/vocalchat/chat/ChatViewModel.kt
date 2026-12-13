@@ -10,10 +10,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ygkali.vocalchat.R
+import dev.ygkali.vocalchat.asr.AudioFileDecoder
 import dev.ygkali.vocalchat.core.i18n.UiText
 import dev.ygkali.vocalchat.llm.LlmClient
 import dev.ygkali.vocalchat.llm.LlmRuntime
 import dev.ygkali.vocalchat.llm.ModelDownloader
+import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -205,6 +207,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     internal var replySynth: ((String, String, Double) -> File?)? = null
     /** 角色正在播放语音回复（驱动 Live2D 口型）；播完自动复位。 */
     var replySpeaking by mutableStateOf(false)
+        private set
+    /** 真实口型振幅包络：每 [mouthFrameMs] 毫秒一个 0..1 值；speakReply 合成后填充，Live2D 页订阅驱动嘴参数。 */
+    var mouthTrack by mutableStateOf<List<Float>>(emptyList())
+        private set
+    /** 口型包络帧长（毫秒）；与 computeMouthTrack 分帧一致。 */
+    var mouthFrameMs by mutableStateOf(50L)
         private set
 
     /** 读回聊天语音回复配置（沿用看图配置同款 SharedPreferences）。 */
@@ -498,8 +506,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val speed = chatSpeed.toDouble()
         viewModelScope.launch(Dispatchers.IO) {
             val file = runCatching { synth(personaId, text, speed) }.getOrNull() ?: return@launch
+            val track = runCatching { computeMouthTrack(file) }.getOrNull() ?: emptyList()
             withContext(Dispatchers.Main) {
                 val player = voicePlayer ?: return@withContext
+                mouthTrack = track
                 beginSpeaking(emotion?.raw)
                 replySpeaking = true
                 player.play(file.absolutePath) {
@@ -508,6 +518,26 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+    }
+
+    /** 从合成音频离线算口型包络：16k 单声道解码 → 每 [mouthFrameMs] ms 一帧 RMS → 峰值归一 0..1。 */
+    private fun computeMouthTrack(file: File): List<Float> {
+        val pcm = AudioFileDecoder.decodeTo16kMono(file.absolutePath)
+        val frame = (mouthFrameMs * 16).toInt() // 50ms × 16kHz = 800 样本
+        if (pcm.size < frame) return listOf(0f)
+        val amps = ArrayList<Float>(pcm.size / frame + 1)
+        var i = 0
+        while (i < pcm.size) {
+            val end = minOf(i + frame, pcm.size)
+            var sum = 0.0
+            for (j in i until end) { val s = pcm[j]; sum += s * s }
+            amps.add(sqrt(sum / (end - i)).toFloat())
+            i = end
+        }
+        val peak = amps.maxOrNull() ?: 0f
+        if (peak <= 0f) return amps
+        // 平方根压缩：安静音节也能看到口型开合，峰值处保持 1.0
+        return amps.map { v -> sqrt(v / peak) }
     }
 
     /** 本地模型优先；模型未就绪或推理失败返回 null。 */

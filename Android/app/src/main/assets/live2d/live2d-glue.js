@@ -41,6 +41,8 @@
   var appliedEmotion = '';
   var speaking = false;
   var mouthClock = 0;
+  var mouthTrack = [];   // 每 mouthFrameMs 一个 0~1 口型振幅（Kotlin 离线算好下推）
+  var mouthFrameMs = 50;
 
   function byId(id) { return document.getElementById(id); }
   function status(msg) {
@@ -115,14 +117,20 @@
       for (var id in ov) core.setParameterValueById(id, ov[id]);
     }
 
-    // 说话假口型：双正弦叠加 0~1，偶发“闭嘴”模拟音节（同 MikuChat）
+    // 说话口型：优先用 Kotlin 离线振幅包络驱动；无包络退回双正弦假口型
     if (speaking) {
       mouthClock += (app && app.ticker ? app.ticker.deltaMS : 16);
       var t = mouthClock;
-      var v = (Math.sin(t * 0.012) + Math.sin(t * 0.025) * 0.3 + 0.8) * 0.5;
-      v = Math.max(0, Math.min(1, v));
-      if (Math.sin(t * 0.005) < -0.8) v *= 0.2;
-      core.setParameterValueById('ParamMouthOpenY', v);
+      if (mouthTrack.length > 0) {
+        var idx = Math.floor(t / mouthFrameMs);
+        var v = idx < mouthTrack.length ? mouthTrack[idx] : 0;
+        core.setParameterValueById('ParamMouthOpenY', v);
+      } else {
+        var v2 = (Math.sin(t * 0.012) + Math.sin(t * 0.025) * 0.3 + 0.8) * 0.5;
+        v2 = Math.max(0, Math.min(1, v2));
+        if (Math.sin(t * 0.005) < -0.8) v2 *= 0.2;
+        core.setParameterValueById('ParamMouthOpenY', v2);
+      }
     }
     // 非说话状态不写 ParamMouthOpenY：口型交还给动作（false = 恢复）
   }
@@ -219,9 +227,15 @@
       emotion = n;
       applyEmotionMotion(false);
     },
-    /** 说话开关：true=ParamMouthOpenY 假口型；false=停写，口型交还动作 */
+    /** 说话开关：true=写 ParamMouthOpenY（有包络按包络，无则假正弦）；false=停写，口型交还动作 */
     setSpeaking: function (v) {
       speaking = !!v;
+      if (!speaking) mouthClock = 0;
+    },
+    /** 真实口型包络：amps=[0..1] 逐帧，frameMs=帧长毫秒；setSpeaking(true) 时按时间索引驱动 */
+    setMouthTrack: function (amps, frameMs) {
+      mouthTrack = Array.isArray(amps) ? amps : [];
+      mouthFrameMs = (typeof frameMs === 'number' && frameMs > 0) ? frameMs : 50;
       if (!speaking) mouthClock = 0;
     },
     isReady: function () { return ready; },
