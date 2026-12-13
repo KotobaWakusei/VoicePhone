@@ -567,11 +567,33 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         activeSessionId?.let { saveMessages(it) }
     }
 
-    /** 群聊随机挑一个角色回复；单聊固定角色。 */
+    /**
+     * 群聊挑一个角色回复：M16 加权轮换（借鉴 Open-LLM-VTuber group_conversation_prompt 的
+     * 「多人聊天室各角色轮流参与」思想）——连续发言的角色权重减半，发言间隔越久权重越高，
+     * 再叠加随机因子；单聊固定角色。
+     */
+    private fun pickGroupPersona(session: Session): CharacterPersona {
+        val ids = session.characterIds
+        if (ids.size <= 1) return persona(ids.first())
+        val now = System.currentTimeMillis()
+        val weights = ids.map { id ->
+            val last = messages.lastOrNull { it.senderId == id && !it.isMine }?.timestamp ?: 0L
+            val gapMin = ((now - last) / 60_000L).coerceAtLeast(0)
+            // 基础 1.0 + 每 10 分钟未发言加 0.5 权重，封顶 4；久未发言的角色更容易被选中
+            (1.0 + (gapMin / 10.0)).coerceAtMost(4.0)
+        }
+        var r = Math.random() * weights.sum()
+        for (i in ids.indices) {
+            r -= weights[i]
+            if (r <= 0) return persona(ids[i])
+        }
+        return persona(ids.last())
+    }
+
+    /** 群聊加权轮换挑角色回复；单聊固定角色。 */
     private fun requestReplies(sid: String, userText: String) {
         val session = sessions.firstOrNull { it.id == sid } ?: return
-        val persona = if (session.isGroup)
-            persona(session.characterIds.random())
+        val persona = if (session.isGroup) pickGroupPersona(session)
         else persona(session.characterIds.first())
         val history = buildLlmHistory(session, persona, userText)
         isReplying = true
@@ -721,8 +743,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             "\n\n[表达规则] 适当时，用圆括号包住动作或内心活动（如（歪头笑）（心里有点紧张）），" +
             "每条回复至多一两个、每个不超过二十字；说出口的台词不要放进括号。"
         val out = mutableListOf<Pair<String, String>>(
-            "system" to (persona.systemPrompt + if (session.isGroup) " 你在多人聊天室里，按自己人设自然插话。" else "") +
-                memorySection + emotionRule + stageDirRule
+            "system" to (persona.systemPrompt + if (session.isGroup)
+                GROUP_CONVO_PROMPT.replace(
+                    "{names}",
+                    session.characterIds.filter { it != persona.id }.map { persona(it).name }.joinToString("、")
+                ) else "") + memorySection + emotionRule + stageDirRule
         )
         messages.takeLast(24).forEach { m ->
             if (m.voicePath != null) return@forEach // 语音消息暂不进上下文（M4 补转录）
@@ -748,6 +773,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         /** M10：距上次消息超过该间隔，进会话时触发主动问候（3 小时）。 */
         const val PROACTIVE_GAP_MS = 3 * 3_600_000L
+
+        /**
+         * M16 群聊插话规则（借鉴 Open-LLM-VTuber group_conversation_prompt）：
+         * 明确各自的发言上下文与他人存在，鼓励简短、不重复别人刚说过的内容。
+         */
+        val GROUP_CONVO_PROMPT = " 你在多人聊天室里和用户以及其他角色一起聊天。" +
+            "聊天室里还有：{names}。只以你自己的口吻说一小段话（一两句为宜），" +
+            "不要替别人发言，不要复述别人刚说过的内容，可以自然接话或吐槽。"
     }
 
     private fun newId() = System.currentTimeMillis().toString() + "-" + (0..999).random()
