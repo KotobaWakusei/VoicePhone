@@ -93,6 +93,24 @@ class ChatVoicePlayer {
         }
     }
 
+    /** M8a：播放一条角色语音（非 toggle），结束后回调 onDone。 */
+    fun play(path: String, onDone: () -> Unit = {}) {
+        stop()
+        try {
+            val p = MediaPlayer()
+            p.setDataSource(path)
+            p.setOnCompletionListener { stop(); onDone() }
+            p.prepare()
+            p.start()
+            player = p
+            playingPath = path
+        } catch (t: Throwable) {
+            runCatching { player?.release() }
+            player = null
+            onDone()
+        }
+    }
+
     fun stop() {
         player?.let { runCatching { it.stop() }; runCatching { it.release() } }
         player = null

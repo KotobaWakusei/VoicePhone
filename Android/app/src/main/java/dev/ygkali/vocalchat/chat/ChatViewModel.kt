@@ -196,6 +196,32 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     internal var voiceRecorder: ChatVoiceRecorder? = null
     internal var voicePlayer: ChatVoicePlayer? = null
 
+    // ---- 聊天语音回复（M8a）：补「角色开口」地基 ----
+    var voiceReplyEnabled by mutableStateOf(true)
+        private set
+    var chatSpeed by mutableStateOf(1.0f)
+        private set
+    /** 合成器：由 ChatWiring 注入；(personaId, text, speed) → 音频文件，失败 null。 */
+    internal var replySynth: ((String, String, Double) -> File?)? = null
+    /** 角色正在播放语音回复（驱动 Live2D 口型）；播完自动复位。 */
+    var replySpeaking by mutableStateOf(false)
+        private set
+
+    /** 读回聊天语音回复配置（沿用看图配置同款 SharedPreferences）。 */
+    private fun loadVoiceReplyPrefs() {
+        val p = visionPrefs
+        voiceReplyEnabled = p.getBoolean("chat_voice_reply_enabled", true)
+        chatSpeed = (p.getString("chat_speed", "1.0") ?: "1.0")
+            .toFloatOrNull()?.coerceIn(0.6f, 1.65f) ?: 1.0f
+    }
+
+    @JvmName("updateVoiceReplyEnabled") fun setVoiceReplyEnabled(v: Boolean) {
+        voiceReplyEnabled = v; visionPrefs.edit().putBoolean("chat_voice_reply_enabled", v).apply()
+    }
+    @JvmName("updateChatSpeed") fun setChatSpeed(v: Float) {
+        chatSpeed = v.coerceIn(0.6f, 1.65f); visionPrefs.edit().putString("chat_speed", chatSpeed.toString()).apply()
+    }
+
     // ---- 看图能力（M5 任务 D：云端 VL）----
     /** VL 配置沿用现有存储风格：与 AppSettingsRepository 同一份 SharedPreferences（voicebox_settings），键前缀 vision_。 */
     private val visionPrefs
@@ -252,6 +278,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         loadPersonas()
         loadStore()
         loadVisionPrefs()
+        loadVoiceReplyPrefs()
         LlmRuntime.init(getApplication())
     }
 
@@ -440,6 +467,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         System.currentTimeMillis(), emotion = emotion?.raw))
                     saveMessages(sid)
                 }
+                // M8a：角色语音回复——开关节流，合成/播放失败一律静默（不影响文字）
+                if (voiceReplyEnabled && replySynth != null) {
+                    speakReply(cleanReply, persona.id, emotion)
+                }
                 // M5 任务 B：回复成功后异步提炼长期记忆（失败静默）
                 launchMemoryExtraction(sid, persona)
             } catch (t: Throwable) {
@@ -448,6 +479,24 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } finally {
                 withContext(Dispatchers.Main) { isReplying = false }
+            }
+        }
+    }
+
+    /** M8a：异步合成并播放角色语音回复；任何失败静默（不影响文字回复）。 */
+    private fun speakReply(text: String, personaId: String, emotion: Emotion?) {
+        val synth = replySynth ?: return
+        val speed = chatSpeed.toDouble()
+        viewModelScope.launch(Dispatchers.IO) {
+            val file = runCatching { synth(personaId, text, speed) }.getOrNull() ?: return@launch
+            withContext(Dispatchers.Main) {
+                val player = voicePlayer ?: return@withContext
+                beginSpeaking(emotion?.raw)
+                replySpeaking = true
+                player.play(file.absolutePath) {
+                    replySpeaking = false
+                    endSpeaking()
+                }
             }
         }
     }

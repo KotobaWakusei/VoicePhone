@@ -30,6 +30,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -307,6 +308,44 @@ fun ChatSettingsPage(
                                 progress = { (percent ?: 0) / 100f },
                                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)
                                     .height(6.dp),
+                            )
+                        }
+                    }
+                }
+
+                SettingsSection(
+                    title = "角色语音回复",
+                    description = "角色把文字回复合成语音播出来——「开口说话」的地基。未导入对应音色时自动跳过（只回文字）。",
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("语音回复", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "关闭后角色只回文字气泡，不出声",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = chat.voiceReplyEnabled, onCheckedChange = { chat.setVoiceReplyEnabled(it) })
+                    }
+                    if (chat.voiceReplyEnabled) {
+                        Column(
+                            Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                "语速  ×" + "%.2f".format(chat.chatSpeed),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            Slider(
+                                value = chat.chatSpeed,
+                                onValueChange = { chat.setChatSpeed(it) },
+                                valueRange = 0.6f..1.65f,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }

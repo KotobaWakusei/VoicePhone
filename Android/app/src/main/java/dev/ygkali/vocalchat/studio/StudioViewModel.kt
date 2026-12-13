@@ -1811,6 +1811,25 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         if (granted) startCall()
         else callState = UiText(R.string.call_error_permission)
     }
+
+    /**
+     * M8a：聊天语音回复——用 CPU 后端合成一句话（参考音频取该模型的默认示例），
+     * 返回合成出的音频文件；后端未连接/无参考/失败一律返回 null（调用方按「不出声」静默）。
+     */
+    fun synthesizeReply(model: CharacterModel, text: String, speed: Double): File? {
+        if (text.isBlank()) return null
+        val ref = runCatching { modelsRepository.findReferenceExample(model) }.getOrNull() ?: return null
+        val request = GenerationRequest(
+            characterModel = model,
+            language = ref.language,
+            synthesisText = text,
+            referenceAudioPath = ref.audioFile.absolutePath,
+            referenceText = ref.referenceText,
+            options = mapOf("speed" to speed.toString()),
+        )
+        val result = service?.inferBlocking(ExecutionBackend.CPU, request, 2L * 60 * 1000) ?: return null
+        return (result as? InferResult.Success)?.outputFile
+    }
 }
 
 internal fun OfficialVoice.displayName(resources: android.content.res.Resources): String =

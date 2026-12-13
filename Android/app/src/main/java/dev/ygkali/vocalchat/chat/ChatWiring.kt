@@ -18,5 +18,10 @@ object ChatWiring {
         chat.voicePlayer = ChatVoicePlayer()
         // M5 任务 B：注入长期记忆提炼器（本地模型优先，云端兜底），每次调用取最新配置
         chat.memoryExtractor = LlmMemoryExtractor { Triple(chat.llmUrl, chat.llmKey, chat.llmModel) }
+        // M8a：注入聊天语音回复合成器（personaId → 已导入的模型 → 默认参考音频 → 合成）；未导入音色返回 null 静默跳过
+        chat.replySynth = { personaId, text, speed ->
+            val model = studio.models.firstOrNull { it.id == personaId }
+            if (model == null) null else studio.synthesizeReply(model, text, speed)
+        }
     }
 }
