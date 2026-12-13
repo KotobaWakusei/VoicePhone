@@ -25,6 +25,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * M3 聊天层 ViewModel：会话列表 / 单聊群聊 / 文字+语音消息。
@@ -296,6 +299,39 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         messages.clear()
         messages.addAll(loadMessages(id))
         maybeProactiveGreeting(id)
+        maybeAutoDiary(id)
+    }
+
+    /**
+     * M12 借鉴 Yume Companion「角色日记 + 后台 agent 维护」（Diary only 模式）：
+     * 进入会话时若今天还没写过这篇角色的日记，后台静默补一篇——角色像真实的人一样
+     * 在你看不见的时候生活、记事。不弹任何 UI、不打断聊天；失败完全静默。
+     * 解锁规则不变（仍按 assistant 消息数），后台补写沿用当天计数。
+     */
+    private fun maybeAutoDiary(sid: String) {
+        val session = sessions.firstOrNull { it.id == sid } ?: return
+        if (session.isGroup) return
+        val personaId = session.characterIds.first()
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val today = SimpleDateFormat("yyyy年M月d日", Locale.CHINA).format(Date())
+                if (DiaryStore.load(ctx, personaId).any { it.title.startsWith(today) }) return@launch
+                val persona = persona(personaId)
+                val entry = DiaryGenerator.generate(
+                    context = ctx,
+                    personaId = personaId,
+                    personaName = persona.name,
+                    personaPrompt = persona.systemPrompt,
+                    memories = memoriesOf(personaId).map { it.text },
+                    recentTopics = messages.takeLast(10).mapNotNull { it.text }.joinToString("；").take(300).ifBlank { null },
+                    assistantMsgCount = messages.count { !it.isMine },
+                )
+                entry?.let { DiaryStore.add(ctx, it) }
+            } catch (_: Throwable) {
+                // 后台日记失败完全静默
+            }
+        }
     }
 
     /**
