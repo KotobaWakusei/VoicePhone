@@ -94,6 +94,7 @@
         app.stage.addChild(m);
         fitModel();
         bindInteraction(app.stage);
+        bindGaze(app.stage);        // M14 视线跟随
         app.ticker.add(onTick);     // 在渲染（LOW 优先级）前、每帧重写覆盖 Param
         ready = true;
         status('');
@@ -110,6 +111,9 @@
   function onTick() {
     if (!model || !model.internalModel || !model.internalModel.coreModel) return;
     var core = model.internalModel.coreModel;
+
+    // M14 视线跟随：先缓动眼球 Param（后写的强情感覆盖不涉及眼球参数，无冲突）
+    onGazeTick();
 
     // 强情感 Param 覆盖：每帧重写，压过动作曲线（同 MikuChat 的 Ticker 方案）
     var ov = EMOTION_PARAMS[emotion];
@@ -152,6 +156,34 @@
     if (!force && emotion === appliedEmotion) return; // 同情感重复推送不重启动作
     appliedEmotion = emotion;
     playGroup(EMOTION_MOTION[emotion] || 'Idle');
+  }
+
+  // M14 视线跟随（借鉴 Yume Companion Live2D 与 pixi-live2d-display focus 交互）：
+  // 指针移动时把归一化坐标写给 ParamEyeBallX/Y（-1..1），每帧向目标缓动；
+  // 指针离开/空闲后缓慢回到中心。与拖拽平移共存：拖拽时也自然跟随手指。
+  var gazeX = 0, gazeY = 0, gazeTX = 0, gazeTY = 0, lastPointerAt = 0;
+
+  function bindGaze(stage) {
+    stage.on('pointermove', function (e) {
+      if (!app) return;
+      var nx = (e.data.global.x / app.renderer.width) * 2 - 1;   // -1..1
+      var ny = (e.data.global.y / app.renderer.height) * 2 - 1;
+      gazeTX = Math.max(-1, Math.min(1, nx));
+      gazeTY = Math.max(-1, Math.min(1, ny));
+      lastPointerAt = performance.now();
+    });
+    stage.on('pointerleave', function () { lastPointerAt = 0; });
+  }
+
+  function onGazeTick() {
+    // 3 秒无指针移动：视线目标回中心（角色不再盯着你离开的方向）
+    if (performance.now() - lastPointerAt > 3000) { gazeTX = 0; gazeTY = 0; }
+    gazeX += (gazeTX - gazeX) * 0.08;   // 指数缓动，动作更柔
+    gazeY += (gazeTY - gazeY) * 0.08;
+    if (!model || !model.internalModel || !model.internalModel.coreModel) return;
+    var core = model.internalModel.coreModel;
+    core.setParameterValueById('ParamEyeBallX', gazeX);
+    core.setParameterValueById('ParamEyeBallY', gazeY);
   }
 
   // model3.json 未配置 HitAreas，自带 tap 不生效：轻点画布随机触发一个动作组
