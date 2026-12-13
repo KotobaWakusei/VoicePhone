@@ -2,7 +2,10 @@
 
 package dev.ygkali.vocalchat.chat
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.widget.Toast
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -96,6 +100,33 @@ fun PersonaEditorPage(chat: ChatViewModel, studio: dev.ygkali.vocalchat.studio.S
         val (name, prompt, greeting) = CharacterCardPng.toPersonaFields(parsed)
         chat.addPersona(name, prompt, greeting, PresetColors[chat.personas.size % PresetColors.size])
         Toast.makeText(context, "已导入角色：$name", Toast.LENGTH_SHORT).show()
+    }
+
+    // M18：角色卡导出（SillyTavern PNG 角色卡）。列表态每角色一个导出入口，
+    // CreateDocument 让用户选保存位置，把该角色卡写出去。
+    var pendingExport by remember { mutableStateOf<CharacterPersona?>(null) }
+    val exportCard = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("image/png")
+    ) { uri ->
+        if (uri == null) { pendingExport = null; return@rememberLauncherForActivityResult }
+        val p = pendingExport
+        pendingExport = null
+        if (p == null) return@rememberLauncherForActivityResult
+        val bytes = runCatching {
+            val avatar = avatarPng(context, p.colorHex, p.name)
+            CharacterCardPng.embed(avatar, p)
+        }.getOrNull()
+        if (bytes == null) {
+            Toast.makeText(context, "导出失败：无法生成角色卡", Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out -> out.write(bytes) }
+        }.onFailure {
+            Toast.makeText(context, "导出失败：${it.message}", Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        Toast.makeText(context, "已导出角色卡：${p.name}.png", Toast.LENGTH_SHORT).show()
     }
 
     // 编辑态下按返回先回列表，不直接退出
@@ -174,6 +205,10 @@ fun PersonaEditorPage(chat: ChatViewModel, studio: dev.ygkali.vocalchat.studio.S
                             IconButton(onClick = { confirmDelete = p }) {
                                 Icon(Icons.Outlined.Delete, "删除", tint = InkSoft)
                             }
+                        }
+                        // M18：角色卡导出（内置/自定义均可导出分享）
+                        IconButton(onClick = { pendingExport = p }) {
+                            Icon(Icons.Outlined.Share, "导出角色卡", tint = InkSoft)
                         }
                     }
                 }
@@ -347,4 +382,30 @@ private fun PersonaAvatar(name: String, colorHex: Long, size: Dp) {
     ) {
         Text(name.take(1), color = Color.White, fontWeight = FontWeight.Bold)
     }
+}
+
+/**
+ * M18：生成角色卡导出用的头像底图 PNG（纯色块 + 首字，无外部素材依赖）。
+ * 返回临时文件路径，供 CharacterCardPng.embed 追加 chara 数据块后写出。
+ */
+private fun avatarPng(context: android.content.Context, colorHex: Long, name: String): File {
+    val size = 256
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(colorHex)
+    // 首字居中，白色加粗
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        isFakeBoldText = true
+        textSize = 140f
+        textAlign = android.graphics.Paint.Align.CENTER
+    }
+    val baseline = 0f // 占位，实际基线由 fontMetrics 计算
+    val fm = paint.fontMetrics
+    val x = size / 2f
+    val y = size / 2f - (fm.ascent + fm.descent) / 2
+    canvas.drawText(name.take(1).ifBlank { "?" }, x, y, paint)
+    val file = File(context.cacheDir, "export_avatar_${System.nanoTime()}.png")
+    bitmap.compress(Bitmap.CompressFormat.PNG, 100, file.outputStream())
+    return file
 }
