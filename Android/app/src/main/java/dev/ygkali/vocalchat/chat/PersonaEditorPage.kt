@@ -4,6 +4,8 @@ package dev.ygkali.vocalchat.chat
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +77,26 @@ private const val NEW_ID = "__new"
 fun PersonaEditorPage(chat: ChatViewModel, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<CharacterPersona?>(null) }
     var confirmDelete by remember { mutableStateOf<CharacterPersona?>(null) }
+    val context = LocalContext.current
+
+    // M9：SillyTavern 角色卡 PNG 导入（列表态 TopAppBar 图标入口）
+    val importCard = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val parsed = runCatching {
+            context.contentResolver.openInputStream(uri)!!.use { input ->
+                CharacterCardPng.parse(input.readBytes())
+            }
+        }.getOrNull()
+        if (parsed == null) {
+            Toast.makeText(context, "导入失败：不是角色卡 PNG", Toast.LENGTH_SHORT).show()
+            return@rememberLauncherForActivityResult
+        }
+        val (name, prompt, greeting) = CharacterCardPng.toPersonaFields(parsed)
+        chat.addPersona(name, prompt, greeting, PresetColors[chat.personas.size % PresetColors.size])
+        Toast.makeText(context, "已导入角色：$name", Toast.LENGTH_SHORT).show()
+    }
 
     // 编辑态下按返回先回列表，不直接退出
     BackHandler(enabled = editing != null) { editing = null }
@@ -89,6 +111,11 @@ fun PersonaEditorPage(chat: ChatViewModel, onBack: () -> Unit) {
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
                     navigationIcon = {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                    },
+                    actions = {
+                        IconButton(onClick = { importCard.launch("image/png") }) {
+                            Icon(Icons.Filled.Add, "导入角色卡 PNG")
+                        }
                     },
                     title = { Text("角色人设", fontWeight = FontWeight.Bold, color = InkDark) },
                 )
