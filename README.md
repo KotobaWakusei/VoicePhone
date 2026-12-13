@@ -24,9 +24,10 @@
 VocalChat 是一个**完全跑在手机上**的虚拟角色语音聊天应用：
 
 - **💬 文字聊天** — 会话列表 / 单聊 / 群聊，内置角色人设卡，支持自定义角色
-- **🎤 语音条** — 按住说话，自动转文字喂给 LLM，LLM 回复可朗读
+- **🎭 角色卡导入** — 直接导入 SillyTavern 角色卡 PNG（tEXt/chara，V1/V2 兼容），一键建角色
+- **🎤 语音条** — 按住说话，自动转文字喂给 LLM，LLM 回复可朗读（合成前自动清洗舞台指令）
 - **📞 实时语音通话** — 像打电话一样和角色对话，可打断、可静音
-- **🧠 长期记忆** — 角色会记住你聊过的稳定事实（偏好、背景、经历），越聊越懂你
+- **🧠 长期记忆** — 角色会记住你聊过的稳定事实（偏好、背景、经历），越聊越懂你；支持世界书式触发关键词，命中才注入
 - **🔒 本地优先** — LLM（Qwen2.5-1.5B，llama.cpp 推理）与语音识别（SenseVoice）都在手机本地运行；没下载模型时自动回退云端 API
 
 ## 工作原理
@@ -63,6 +64,18 @@ VocalChat 是一个**完全跑在手机上**的虚拟角色语音聊天应用：
 
 > 首次语音通话需要麦克风权限；语音条录音同样会请求权限。
 
+### SillyTavern 角色卡导入
+
+角色人设页 → 顶栏 **＋** → 选一张 SillyTavern 角色卡 PNG（社区 `chara_card_v2` 格式，V1 旧卡同样兼容），名字/人设/开场白自动填好。导出的自定义角色也能在对话中正常说话和记忆。
+
+### 世界书式记忆（触发关键词）
+
+设置 → 角色记忆 → 顶栏 **＋** 手动添加记忆：填触发关键词（如 `考研,复试`）后，只有聊天提到关键词时这条记忆才会进入角色上下文；留空则常驻注入。省 token，也避免无关话题串戏。
+
+### 角色语音回复
+
+设置 → 打开「语音回复」：聊天页角色会用自己的音色把回复读出来（合成前自动剥除 `*笑*`、`（微笑）` 等舞台指令），语速可调，用户开口说话即自动打断。
+
 ## 从源码构建
 
 ```bash
@@ -73,6 +86,21 @@ cd VoicePhone/Android
 ```
 
 要求：JDK 21、Android SDK（compileSdk 36）、Android Studio 或命令行 gradle。首次构建会自动编译 llama.cpp（约 5 分钟）。
+
+### Release 签名
+
+正式包用本地 keystore 签名（不入库）。首次发布前生成：
+
+```bash
+cd Android/signing
+openssl rand -base64 24 | tr -d '/+=' | head -c 24 > voicephone-release.password
+PW=$(cat voicephone-release.password)
+keytool -genkeypair -v -keystore voicephone-release.jks -alias voicephone_release \
+  -keyalg RSA -keysize 2048 -validity 10950 -storepass "$PW" -keypass "$PW" \
+  -dname "CN=VocalChat, OU=KotobaWakusei, O=KotobaWakusei, C=CN"
+```
+
+然后 `./gradlew :app:assembleRelease` 产出签名 ARM64 APK；密钥缺失时 release 构建直接失败而不是发出不可覆盖安装的包。
 
 ## 致谢与出身
 
