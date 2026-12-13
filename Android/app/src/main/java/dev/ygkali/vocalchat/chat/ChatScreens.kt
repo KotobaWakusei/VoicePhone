@@ -671,6 +671,30 @@ private fun MessageRow(
                     }
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    if (m.text?.isNotBlank() == true) {
+                        // M13 复制（借鉴 Yume Companion message menu）
+                        val ctx = LocalContext.current
+                        DropdownMenuItem(
+                            text = { Text("复制") },
+                            onClick = {
+                                menuOpen = false
+                                m.text?.let {
+                                    ctx.getSystemService(android.content.ClipboardManager::class.java)
+                                        ?.setPrimaryClip(android.content.ClipData.newPlainText("chat", it))
+                                }
+                            },
+                        )
+                    }
+                    if (!m.isMine && m.text?.isNotBlank() == true) {
+                        // M13 重新生成：删除本条及之后，以最后一条用户消息重发
+                        DropdownMenuItem(
+                            text = { Text("重新生成") },
+                            onClick = {
+                                menuOpen = false
+                                chat.regenerateFrom(m.id)
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("删除") },
                         onClick = {

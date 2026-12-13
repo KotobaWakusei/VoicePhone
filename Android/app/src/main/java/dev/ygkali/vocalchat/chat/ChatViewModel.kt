@@ -453,6 +453,27 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         requestReplies(sid, body)
     }
 
+    /**
+     * M13 重新生成（借鉴 Yume Companion「message menu: regenerate」）：
+     * 删掉该条角色消息及其后的所有消息，以剩下历史里最后一条用户消息重发。
+     * 复用 requestReplies 全链路（情感标签/语音/记忆提炼），isReplying 期间拒绝。
+     */
+    fun regenerateFrom(messageId: String) {
+        val sid = activeSessionId ?: return
+        if (isReplying) return
+        val idx = messages.indexOfFirst { it.id == messageId }
+        if (idx < 0) return
+        val m = messages[idx]
+        if (m.isMine) return                    // 只对角色消息生效
+        val lastUser = messages.subList(0, idx).lastOrNull { it.isMine }?.text ?: return
+        while (messages.size > idx) messages.removeAt(idx)
+        saveMessages(sid)
+        requestReplies(sid, lastUser)
+    }
+
+    /** M13 复制文本：气泡长按菜单用（Yume Companion 同款 message menu 项）。 */
+    fun copyText(messageId: String): String? = messages.firstOrNull { it.id == messageId }?.text
+
     fun sendVoice(path: String, durationSec: Int) {
         val sid = activeSessionId ?: return
         if (isReplying) return
