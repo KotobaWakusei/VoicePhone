@@ -578,10 +578,26 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** 清空某角色的全部长期记忆。 */
     fun clearMemories(pid: String) { memoryStore.clear(pid) }
 
+    /** M9c：手动添加一条记忆（可带触发关键词，空=常驻）。 */
+    fun addMemory(pid: String, text: String, keywords: List<String> = emptyList()) {
+        memoryStore.add(pid, text, keywords)
+    }
+
     private fun buildLlmHistory(session: Session, persona: CharacterPersona, userText: String):
         List<Pair<String, String>> {
         // M5 任务 B：system prompt 末尾追加该角色的长期记忆段
-        val memorySection = memoryStore.load(persona.id).takeIf { it.isNotEmpty() }
+        // M9c 世界书机制：keywords 非空的条目仅当用户消息命中任一关键词才注入；空 = 常驻注入。
+        // 命中扫描范围：本轮 userText + 最近 4 条用户消息（覆盖指代：「它/那个」所指的话题）。
+        val allMemories = memoryStore.load(persona.id)
+        val scanText = buildString {
+            append(userText)
+            messages.filter { it.isMine && !it.text.isNullOrBlank() }.takeLast(4)
+                .forEach { append('\n'); append(it.text) }
+        }
+        val triggered = allMemories.filter { me ->
+            me.keywords.isEmpty() || me.keywords.any { k -> scanText.contains(k, ignoreCase = true) }
+        }
+        val memorySection = triggered.takeIf { it.isNotEmpty() }
             ?.joinToString("\n", prefix = "\n\n[你对用户的长期记忆]\n") { "- ${it.text}" }
             .orEmpty()
         // M5 情感链路：仅当明显有情感时，在回复最开头输出一个情感标签（随后会被剥除，不展示给用户）

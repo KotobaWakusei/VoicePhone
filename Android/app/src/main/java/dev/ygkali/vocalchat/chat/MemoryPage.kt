@@ -17,12 +17,14 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +65,10 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
     var rev by remember { mutableIntStateOf(0) }
     val memories = remember(rev) { chat.memoriesOf(personaId) }
     var confirmClear by remember { mutableStateOf(false) }
+    // M9c：手动添加记忆（文本 + 可选触发关键词，逗号分隔）
+    var showAdd by remember { mutableStateOf(false) }
+    var addText by remember { mutableStateOf("") }
+    var addKeywords by remember { mutableStateOf("") }
     // M7b：记忆/日记双 Tab（0=记忆，1=日记）
     var tab by remember { mutableIntStateOf(0) }
 
@@ -86,6 +92,9 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { addText = ""; addKeywords = ""; showAdd = true }) {
+                        Icon(Icons.Filled.Add, "添加记忆", tint = InkSoft)
+                    }
                     IconButton(
                         enabled = memories.isNotEmpty(),
                         onClick = { confirmClear = true },
@@ -150,8 +159,17 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(m.text, style = MaterialTheme.typography.bodyMedium, color = InkDark)
+                                // M9c：触发式记忆显示关键词；常驻记忆显示「常驻」
                                 Text(
-                                    formatMemoryTime(m.timestamp),
+                                    buildString {
+                                        append(formatMemoryTime(m.timestamp))
+                                        if (m.keywords.isNotEmpty()) {
+                                            append("  ·  触发词：")
+                                            append(m.keywords.joinToString("、"))
+                                        } else {
+                                            append("  ·  常驻")
+                                        }
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = InkSoft,
                                 )
@@ -165,6 +183,53 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    // M9c：手动添加记忆对话框
+    if (showAdd) {
+        AlertDialog(
+            onDismissRequest = { showAdd = false },
+            title = { Text("添加记忆") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = addText,
+                        onValueChange = { addText = it },
+                        label = { Text("记忆内容") },
+                        placeholder = { Text("如：用户在准备考研") },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = addKeywords,
+                        onValueChange = { addKeywords = it },
+                        label = { Text("触发关键词（可选）") },
+                        placeholder = { Text("逗号分隔，如：考研,复试；留空=常驻") },
+                        singleLine = true,
+                    )
+                    Text(
+                        "触发词非空时，仅当聊天提到关键词才把这条记忆告诉角色；留空则总是注入。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkSoft,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = addText.isNotBlank(),
+                    onClick = {
+                        showAdd = false
+                        chat.addMemory(
+                            personaId, addText.trim(),
+                            addKeywords.split(',', '，', '、').map { it.trim() }.filter { it.isNotEmpty() },
+                        )
+                        rev++
+                    },
+                ) { Text("添加", color = Purple) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdd = false }) { Text("取消") }
+            },
+        )
     }
 
     if (confirmClear) {

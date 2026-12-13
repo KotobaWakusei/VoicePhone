@@ -31,6 +31,10 @@ class MemoryStoreJson(private val app: Application) : MemoryStore {
                     id = o.getString("id"),
                     text = o.getString("text"),
                     timestamp = o.getLong("timestamp"),
+                    // M9c：旧 JSON 无 keywords 字段 → 空列表（常驻记忆），向后兼容
+                    keywords = o.optJSONArray("keywords")?.let { ka ->
+                        (0 until ka.length()).map { ka.optString(it) }.filter { it.isNotBlank() }
+                    } ?: emptyList(),
                 )
             }
         }.getOrDefault(emptyList())
@@ -39,10 +43,14 @@ class MemoryStoreJson(private val app: Application) : MemoryStore {
     private fun saveLocked(personaId: String, entries: List<MemoryEntry>) {
         val arr = JSONArray()
         entries.forEach { e ->
-            arr.put(JSONObject()
+            val o = JSONObject()
                 .put("id", e.id)
                 .put("text", e.text)
-                .put("timestamp", e.timestamp))
+                .put("timestamp", e.timestamp)
+            if (e.keywords.isNotEmpty()) {
+                o.put("keywords", JSONArray(e.keywords))
+            }
+            arr.put(o)
         }
         fileFor(personaId).writeText(arr.toString())
     }
@@ -51,20 +59,25 @@ class MemoryStoreJson(private val app: Application) : MemoryStore {
         loadLocked(personaId)
     }
 
-    override fun add(personaId: String, text: String): List<MemoryEntry> = synchronized(lock) {
-        val current = loadLocked(personaId)
-        if (current.any { it.text == text }) {
-            current // 去重：完全相同的文本不追加，返回原列表
-        } else {
-            val next = current + MemoryEntry(
-                id = "m" + System.currentTimeMillis() + "-" + (0..999).random(),
-                text = text,
-                timestamp = System.currentTimeMillis(),
-            )
-            saveLocked(personaId, next)
-            next
+    override fun add(personaId: String, text: String): List<MemoryEntry> =
+        add(personaId, text, emptyList())
+
+    override fun add(personaId: String, text: String, keywords: List<String>): List<MemoryEntry> =
+        synchronized(lock) {
+            val current = loadLocked(personaId)
+            if (current.any { it.text == text }) {
+                current // 去重：完全相同的文本不追加，返回原列表
+            } else {
+                val next = current + MemoryEntry(
+                    id = "m" + System.currentTimeMillis() + "-" + (0..999).random(),
+                    text = text,
+                    timestamp = System.currentTimeMillis(),
+                    keywords = keywords.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                )
+                saveLocked(personaId, next)
+                next
+            }
         }
-    }
 
     override fun remove(personaId: String, memoryId: String) {
         synchronized(lock) {
