@@ -34,8 +34,12 @@
 - [x] M8b-2 Live2D 真口型：离线振幅包络驱动 ParamMouthOpenY（c79fa37）
 - [ ] 流式 chunk TTS（需 GPT-SoVITS 后端 streaming 改造，暂缓）
 
-## 下一轮候选（借鉴轮 backlog）
-- 正则后处理（LLM 输出清洗：表情符号/括号动作过滤）
-- SillyTavern 角色卡 PNG tEXt 导入（角色分享生态）
-- 世界书关键词记忆注入
-- release 签名 + GitHub 公开页发布
+## M9 借鉴轮（2026-12-13 完成）
+- [x] M9 SillyTavern 角色卡 PNG 导入（tEXt chara chunk 解析→自定义角色） —— 8ad6eb0
+- [x] M9b TTS 台词清洗：合成前剥舞台指令与 markdown，显示不动 —— 3732bd8
+- [x] M9c 世界书关键词记忆：keywords 触发注入 + 手动添加带触发词 —— a17ca07
+- [x] release 签名 + GitHub 公开发布 v1.3.0（Latest，58MB APK） —— v1.3.0
+
+## M10-M11 借鉴轮（2026-12-13 完成，借鉴 Open-LLM-VTuber）
+- [x] M10 主动问候：进会话超 3 小时角色主动搭话（proactive_speak_prompt） —— 9232842
+- [x] M11 内心戏：括号舞台指示浅色斜体 + prompt 表达规则（think_tag_prompt） —— c6454b7
