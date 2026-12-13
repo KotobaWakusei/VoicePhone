@@ -422,9 +422,12 @@ fun ChatThreadPage(
     val recordPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted && chat.voiceRecorder?.start() == true) {
-            recording = true
-            recordSecs = 0
+        if (granted) {
+            chat.interruptReply()
+            if (chat.voiceRecorder?.start() == true) {
+                recording = true
+                recordSecs = 0
+            }
         }
     }
 
@@ -530,6 +533,7 @@ fun ChatThreadPage(
                         } else {
                             val rec = chat.voiceRecorder
                             if (!recording) {
+                                chat.interruptReply()
                                 if (rec?.start() == true) {
                                     recording = true
                                     recordSecs = 0

@@ -484,6 +484,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** M8a：异步合成并播放角色语音回复；任何失败静默（不影响文字回复）。 */
+    /** 用户开始说话（录音）时打断正在播放的角色语音回复。 */
+    fun interruptReply() {
+        if (replySpeaking) {
+            voicePlayer?.stop()
+            replySpeaking = false
+            endSpeaking()
+        }
+    }
+
     private fun speakReply(text: String, personaId: String, emotion: Emotion?) {
         val synth = replySynth ?: return
         val speed = chatSpeed.toDouble()
