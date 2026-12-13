@@ -32,6 +32,34 @@ enum class Emotion(val raw: String) {
             val clean = text.substring(m.value.length)
             return clean to fromRaw(m.groupValues[1])
         }
+
+        // ---- M9b：TTS 台词清洗（显示不动，只在合成前调用） ----
+
+        /** 舞台指令：*动作*、**强调**、（表情）、(动作)、【动作】、～装饰波浪等。 */
+        private val stageDirections = listOf(
+            Regex("""\*[^*\n]{1,30}\*"""),          // *笑* / **强调**
+            Regex("""[(（][^)）\n]{1,20}[)）]"""),   // （微笑）(动作)
+            Regex("""【[^】\n]{1,20}】"""),          // 【小声】
+            Regex("""^[ \t]*[#>*\-•]+[ \t]*"""),    // 行首 markdown 符号
+            Regex("""[*_`~#>|]{1,}"""),             // 残余符号串
+        )
+
+        /** 压缩空白；行间合并为空格，句末标点保证收尾。 */
+        private val wsRun = Regex("""\s+""")
+
+        /**
+         * 为 TTS 合成清洗台词：剥舞台指令与 markdown 记号，压空白；
+         * 空结果返回 null（调用方跳过合成）。显示文本不做此处理。
+         */
+        fun forSpeech(text: String): String? {
+            var s = text
+            for (r in stageDirections) s = s.replace(r, " ")
+            s = s.replace(wsRun, " ").trim()
+            if (s.isEmpty()) return null
+            // 清洗吞掉句末标点时补一个句号，避免语音戛然而止
+            if (!s.last().let { it in "。！？!?…，,、；;：" } ) s += "。"
+            return s
+        }
     }
 }
 

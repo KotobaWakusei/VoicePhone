@@ -477,7 +477,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 // M8a：角色语音回复——开关节流，合成/播放失败一律静默（不影响文字）
                 if (voiceReplyEnabled && replySynth != null) {
-                    speakReply(cleanReply, persona.id, emotion)
+                    // M9b：合成前清洗舞台指令（*笑*、（微笑）等），显示文本不动
+                    speakReply(Emotion.forSpeech(cleanReply) ?: cleanReply, persona.id, emotion)
                 }
                 // M5 任务 B：回复成功后异步提炼长期记忆（失败静默）
                 launchMemoryExtraction(sid, persona)
