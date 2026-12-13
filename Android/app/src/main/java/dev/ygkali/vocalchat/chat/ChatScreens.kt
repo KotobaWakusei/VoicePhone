@@ -110,10 +110,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ygkali.vocalchat.R
@@ -132,6 +137,23 @@ private val InputBg = Color(0xFFEFEBFA)
 private val InkDark = Color(0xFF1C1B1F)
 private val InkSoft = Color(0xFF6B6685)
 private val RecRed = Color(0xFFE53935)
+
+/** M11 内心戏：圆括号/全角括号包住的舞台指示（动作、内心活动）。 */
+private val StageDir = Regex("[（(][^（）()\n]{1,40}[）)]")
+
+/**
+ * M11 内心戏（借鉴 Open-LLM-VTuber think_tag_prompt）：括号内的动作/内心话
+ * 用浅色斜体渲染——读得出「语气」，但视觉上与正式台词分层；TTS 端 M9b 已剥。
+ */
+private fun styledReply(text: String): AnnotatedString = buildAnnotatedString {
+    var last = 0
+    for (m in StageDir.findAll(text)) {
+        append(text, last, m.range.first)
+        withStyle(SpanStyle(color = InkSoft, fontStyle = FontStyle.Italic)) { append(m.value) }
+        last = m.range.last + 1
+    }
+    append(text, last, text.length)
+}
 
 @Composable
 fun SessionsPage(
@@ -641,7 +663,7 @@ private fun MessageRow(
                             VoiceContent(path, m.voiceDurationSec, m.isMine, playing) { onTogglePlay(path) }
                         m.imageUri != null -> ImageContent(m)
                         else -> Text(
-                            m.text ?: "",
+                            styledReply(m.text ?: ""),
                             color = contentColor,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),

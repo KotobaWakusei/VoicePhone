@@ -644,9 +644,13 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             "一组方括号内大写英文，只能从 [HAPPY]/[SURPRISED]/[ANGRY]/[MOTIVATED]/[EMPATHY]/[POLITE] 里选；" +
             "平静中性就完全不输出标签。标签只允许出现在回复最开头一次，之后的正文里禁止再出现任何形如 [大写英文] 的" +
             "标签字样；正文直接用中文自然地说给用户听，不要解释标签本身。"
+        // M11 内心戏：鼓励用括号写动作/内心活动（显示为浅色斜体，TTS 不读）
+        val stageDirRule =
+            "\n\n[表达规则] 适当时，用圆括号包住动作或内心活动（如（歪头笑）（心里有点紧张）），" +
+            "每条回复至多一两个、每个不超过二十字；说出口的台词不要放进括号。"
         val out = mutableListOf<Pair<String, String>>(
             "system" to (persona.systemPrompt + if (session.isGroup) " 你在多人聊天室里，按自己人设自然插话。" else "") +
-                memorySection + emotionRule
+                memorySection + emotionRule + stageDirRule
         )
         messages.takeLast(24).forEach { m ->
             if (m.voicePath != null) return@forEach // 语音消息暂不进上下文（M4 补转录）
