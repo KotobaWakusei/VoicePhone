@@ -1830,6 +1830,26 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         val result = service?.inferBlocking(ExecutionBackend.CPU, request, 2L * 60 * 1000) ?: return null
         return (result as? InferResult.Success)?.outputFile
     }
+
+    /**
+     * M17：聊天语音回复（按角色绑定音色）——用指定 StudioVoice 作为参考音频合成一句话。
+     * 音色无参考音频/找不到模型/后端失败一律返回 null（调用方静默回退默认链路）。
+     */
+    fun synthesizeReply(voice: StudioVoice, text: String, speed: Double): File? {
+        if (text.isBlank() || voice.audioPath.isBlank()) return null
+        val model = modelFor(voice) ?: return null
+        val request = GenerationRequest(
+            characterModel = model,
+            language = voice.referenceLanguage,
+            promptLanguage = ReferenceLanguage.resolve(voice.referenceLanguage, voice.transcript),
+            synthesisText = text,
+            referenceAudioPath = voice.audioPath,
+            referenceText = voice.transcript,
+            options = mapOf("speed" to speed.toString()),
+        )
+        val result = service?.inferBlocking(ExecutionBackend.CPU, request, 2L * 60 * 1000) ?: return null
+        return (result as? InferResult.Success)?.outputFile
+    }
 }
 
 internal fun OfficialVoice.displayName(resources: android.content.res.Resources): String =

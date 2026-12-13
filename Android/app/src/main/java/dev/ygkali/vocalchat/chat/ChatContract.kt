@@ -24,7 +24,8 @@ data class CharacterPersona(
     val name: String,              // 显示名（初音未来 / 镜音连 / 镜音铃）
     val colorHex: Long,            // 主题色 ARGB，如 0xFF26C6DA
     val systemPrompt: String,      // 人设 system prompt（性格/口头禅/称呼）
-    val greeting: String           // 首句问候
+    val greeting: String,          // 首句问候
+    val voiceId: String = ""       // M17：绑定的音色 id（StudioVoice.id，StudioStore 里用户自建/官方音色）；空 = 跟随全局选中音色
 )
 
 /** 会话：单聊（1 角色）或群聊（多角色）。 */

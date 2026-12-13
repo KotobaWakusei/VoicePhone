@@ -89,6 +89,7 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
             )
             ChatRoute.PERSONA_EDITOR -> PersonaEditorPage(
                 chat = chat,
+                studio = studio,
                 onBack = { route = personaEditorBack },
             )
             ChatRoute.NEWS -> MikuNewsPage(

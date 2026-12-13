@@ -83,6 +83,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     colorHex = if (o.has("colorHex")) o.getLong("colorHex") else 0xFF7C4DFF,
                     systemPrompt = o.getString("systemPrompt"),
                     greeting = o.getString("greeting"),
+                    voiceId = if (o.has("voiceId")) o.optString("voiceId", "") else "",
                 )
                 val idx = personas.indexOfFirst { it.id == p.id }
                 if (idx >= 0) personas[idx] = p else personas.add(p)
@@ -96,7 +97,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             personas.forEach { p ->
                 arr.put(JSONObject()
                     .put("id", p.id).put("name", p.name).put("colorHex", p.colorHex)
-                    .put("systemPrompt", p.systemPrompt).put("greeting", p.greeting))
+                    .put("systemPrompt", p.systemPrompt).put("greeting", p.greeting)
+                    .put("voiceId", p.voiceId))
             }
             personaFile.writeText(arr.toString())
         }
@@ -112,7 +114,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** 新增自定义角色卡（新 id 用 "c"+时间戳）并写回 personas.json。 */
-    fun addPersona(name: String, systemPrompt: String, greeting: String, colorHex: Long) {
+    fun addPersona(name: String, systemPrompt: String, greeting: String, colorHex: Long, voiceId: String = "") {
         personas.add(
             CharacterPersona(
                 id = "c" + System.currentTimeMillis(),
@@ -120,6 +122,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 colorHex = colorHex,
                 systemPrompt = systemPrompt,
                 greeting = greeting,
+                voiceId = voiceId,
             )
         )
         savePersonas()

@@ -74,7 +74,7 @@ private const val NEW_ID = "__new"
  * 编辑态：名字 / 人设设定 / 问候语 / 6 色主题色，保存即 updatePersona/addPersona + Toast「已保存」。
  */
 @Composable
-fun PersonaEditorPage(chat: ChatViewModel, onBack: () -> Unit) {
+fun PersonaEditorPage(chat: ChatViewModel, studio: dev.ygkali.vocalchat.studio.StudioViewModel, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<CharacterPersona?>(null) }
     var confirmDelete by remember { mutableStateOf<CharacterPersona?>(null) }
     val context = LocalContext.current
@@ -198,6 +198,7 @@ fun PersonaEditorPage(chat: ChatViewModel, onBack: () -> Unit) {
         // —— 编辑态 ——
         PersonaEditForm(
             chat = chat,
+            studio = studio,
             original = current,
             isNew = current.id == NEW_ID,
             onDone = { editing = null },
@@ -208,6 +209,7 @@ fun PersonaEditorPage(chat: ChatViewModel, onBack: () -> Unit) {
 @Composable
 private fun PersonaEditForm(
     chat: ChatViewModel,
+    studio: dev.ygkali.vocalchat.studio.StudioViewModel,
     original: CharacterPersona,
     isNew: Boolean,
     onDone: () -> Unit,
@@ -216,7 +218,10 @@ private fun PersonaEditForm(
     var systemPrompt by remember(original) { mutableStateOf(original.systemPrompt) }
     var greeting by remember(original) { mutableStateOf(original.greeting) }
     var colorHex by remember(original) { mutableStateOf(original.colorHex) }
+    var voiceId by remember(original) { mutableStateOf(original.voiceId) }
     val context = LocalContext.current
+    // M17：可用音色列表（用户在音色工坊自建/导入的参考音色；空列表时隐藏音色区）
+    val voices = studio.voices
 
     Scaffold(
         containerColor = PageBg,
@@ -236,12 +241,13 @@ private fun PersonaEditForm(
                                 return@TextButton
                             }
                             if (isNew) {
-                                chat.addPersona(nameT, systemPrompt.trim(), greeting.trim(), colorHex)
+                                chat.addPersona(nameT, systemPrompt.trim(), greeting.trim(), colorHex, voiceId)
                             } else {
                                 chat.updatePersona(
                                     CharacterPersona(
                                         original.id, nameT, colorHex,
                                         systemPrompt.trim(), greeting.trim(),
+                                        voiceId = voiceId,
                                     )
                                 )
                             }
@@ -280,7 +286,39 @@ private fun PersonaEditForm(
             )
             Text("主题色", style = MaterialTheme.typography.titleSmall, color = InkSoft)
             ColorPicker(selected = colorHex, onSelect = { colorHex = it })
+
+            // M17：角色绑定音色（聊天语音回复用哪个参考音色说话；空 = 跟随全局选中音色）
+            if (voices.isNotEmpty()) {
+                Text("说话音色", style = MaterialTheme.typography.titleSmall, color = InkSoft)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VoiceChoice(
+                        label = "跟随全局（音色工坊当前选中）", selected = voiceId.isEmpty(),
+                        onClick = { voiceId = "" },
+                    )
+                    voices.forEach { v ->
+                        VoiceChoice(
+                            label = v.name.ifBlank { v.audioName },
+                            selected = voiceId == v.id,
+                            onClick = { voiceId = v.id },
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun VoiceChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .background(if (selected) ItemBg else Color.Transparent)
+            .clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selected) Icon(Icons.Filled.Check, "已选", tint = Purple, modifier = Modifier.size(18.dp))
+        Text(label, color = if (selected) InkDark else InkSoft, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
