@@ -163,6 +163,13 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var activeSessionId by mutableStateOf<String?>(null)
         private set
     val messages = mutableStateListOf<ChatMessage>()
+    /** 消息版本号：发送/删除/编辑等变更后 +1，供全局搜索等跨会话读取方刷新。 */
+    var messageVersion by mutableStateOf(0)
+        private set
+    /** 全局消息搜索（M25）：按会话逐个读盘聚合，供 SessionsPage 搜索框使用。 */
+    fun allMessages(): List<ChatMessage> =
+        sessions.flatMap { loadMessages(it.id) }.distinctBy { it.id }
+
     var isReplying by mutableStateOf(false)
         private set
     var error by mutableStateOf<UiText?>(null)
@@ -200,6 +207,33 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** 记忆提炼器：由 ChatWiring/MainActivity 注入；为空或异常一律静默跳过。 */
     internal var memoryExtractor: MemoryExtractor? = null
 
+    // ---- 消息 emoji 反应（M23）：messageId -> emoji -> 计数，files/chat_reactions.json 持久化 ----
+    internal val reactionStore = ReactionStore(app)
+    /** 反应版本号：toggle 后 +1，驱动读取反应的 Composable 重组。 */
+    var reactionVersion by mutableStateOf(0)
+        private set
+
+    fun reactionsOf(messageId: String): Map<String, Int> = reactionStore.reactionsOf(messageId)
+
+    /** 点一下加 1、再点同 emoji 减 1；返回更新后该消息的反应。 */
+    fun toggleReaction(messageId: String, emoji: String): Map<String, Int> {
+        val r = reactionStore.toggle(messageId, emoji)
+        reactionVersion++
+        return r
+    }
+
+    // ---- 回复风格预设（M24）：注入 system prompt 尾部的风格指令 ----
+    var replyStyleId by mutableStateOf("natural")
+        private set
+
+    /** 当前生效的回复风格（byId 找不到回退 natural）。 */
+    val replyStyle: ReplyStyle get() = ReplyStyles.byId(replyStyleId)
+
+    @JvmName("updateReplyStyleId") fun setReplyStyle(id: String) {
+        replyStyleId = id
+        visionPrefs.edit().putString("reply_style_id", id).apply()
+    }
+
     private val dir: File get() = File(getApplication<Application>().filesDir, "chat_voices").apply { mkdirs() }
     internal var voiceRecorder: ChatVoiceRecorder? = null
     internal var voicePlayer: ChatVoicePlayer? = null
@@ -227,6 +261,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         voiceReplyEnabled = p.getBoolean("chat_voice_reply_enabled", true)
         chatSpeed = (p.getString("chat_speed", "1.0") ?: "1.0")
             .toFloatOrNull()?.coerceIn(0.6f, 1.65f) ?: 1.0f
+        replyStyleId = p.getString("reply_style_id", "natural") ?: "natural"
     }
 
     @JvmName("updateVoiceReplyEnabled") fun setVoiceReplyEnabled(v: Boolean) {
@@ -806,12 +841,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val summarySection = session.summary.takeIf { it.isNotBlank() }
             ?.let { "\n\n[近期对话前情提要（旧对话已折叠，供你衔接上下文）]\n$it" }
             .orEmpty()
+        // M24 回复风格预设：当前选中的风格指令拼在 system prompt 尾部（natural 空串自动跳过）。
+        val styleSection = replyStyle.suffixPrompt.takeIf { it.isNotBlank() }
+            ?.let { "\n\n[回复风格]\n$it" }
+            .orEmpty()
         val out = mutableListOf<Pair<String, String>>(
             "system" to (persona.systemPrompt + if (session.isGroup)
                 GROUP_CONVO_PROMPT.replace(
                     "{names}",
                     session.characterIds.filter { it != persona.id }.map { persona(it).name }.joinToString("、")
-                ) else "") + summarySection + memorySection + emotionRule + stageDirRule
+                ) else "") + summarySection + memorySection + emotionRule + stageDirRule + styleSection
         )
         messages.takeLast(24).forEach { m ->
             if (m.voicePath != null) return@forEach // 语音消息暂不进上下文（M4 补转录）

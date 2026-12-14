@@ -36,7 +36,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -62,11 +64,14 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -168,15 +173,39 @@ fun SessionsPage(
     var showNewGroup by remember { mutableStateOf(false) }
     var showNewSingle by remember { mutableStateOf(false) }
     var fabsOpen by remember { mutableStateOf(false) }
+    // M25 全局消息搜索（借鉴 SillyTavern 的 chat search）：顶栏放大镜展开搜索框
+    var searchOpen by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    val searchHits = remember(searchQuery, chat.messageVersion) {
+        if (searchQuery.isBlank()) emptyList()
+        else ChatSearch.search(chat.allMessages(), chat.sessions, chat.personas, searchQuery)
+    }
 
     Scaffold(
         containerColor = PageBg,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("VocalChat", fontWeight = FontWeight.Bold, color = InkDark) },
+                title = {
+                    if (searchOpen) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { Text("搜消息…", style = MaterialTheme.typography.bodySmall) },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        Text("VocalChat", fontWeight = FontWeight.Bold, color = InkDark)
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
                 actions = {
+                    IconButton(onClick = {
+                        searchOpen = !searchOpen
+                        if (!searchOpen) searchQuery = ""
+                    }) { Icon(Icons.Filled.Search, "搜索消息") }
                     IconButton(onClick = onOpenCall) { Icon(Icons.Outlined.Call, "通话") }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "设置") }
                 },
@@ -236,6 +265,34 @@ fun SessionsPage(
             }
         },
     ) { padding ->
+        if (searchOpen && searchQuery.isNotBlank()) {
+            // M25 搜索结果列表：命中片段 + 发言人 + 会话标题；点击跳不出（仅查阅），后续可加跳转
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (searchHits.isEmpty()) {
+                    item { Text("没有找到「$searchQuery」", color = InkSoft, style = MaterialTheme.typography.bodySmall) }
+                }
+                itemsIndexed(searchHits, key = { i, h -> "${h.sessionId}-${h.timestamp}-$i" }) { _, hit ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = ItemBg),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "${hit.speakerName} · ${hit.sessionTitle}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkSoft,
+                            )
+                            Text(hit.snippet, style = MaterialTheme.typography.bodyMedium, color = InkDark)
+                        }
+                    }
+                }
+            }
+        } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(12.dp),
@@ -247,6 +304,7 @@ fun SessionsPage(
                     SessionItem(chat, s, onOpenMemory)
                 }
             }
+        }
         }
     }
     if (showNewGroup) NewGroupDialog(chat) { showNewGroup = false }
@@ -690,7 +748,30 @@ private fun MessageRow(
                         )
                     }
                 }
+                // M23 emoji 反应角标：贴在气泡右下角，有点击计数就显示
+                val reactions = chat.reactionsOf(m.id)
+                if (reactions.isNotEmpty()) {
+                    ReactionBadge(reactions) { emoji -> chat.toggleReaction(m.id, emoji) }
+                }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    // M23 加反应：六个常用 emoji
+                    if (m.text?.isNotBlank() == true || m.voicePath != null || m.imageUri != null) {
+                        Row(Modifier.padding(horizontal = 8.dp)) {
+                            listOf("👍", "❤️", "😂", "😮", "😢", "🔥").forEach { emoji ->
+                                Text(
+                                    emoji,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            menuOpen = false
+                                            chat.toggleReaction(m.id, emoji)
+                                        }
+                                        .padding(6.dp),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+                        }
+                    }
                     if (m.text?.isNotBlank() == true) {
                         // M13 复制（借鉴 Yume Companion message menu）
                         val ctx = LocalContext.current
@@ -760,6 +841,31 @@ private fun MessageRow(
                 )
             },
         )
+    }
+}
+
+/**
+ * M23 emoji 反应角标：贴在气泡边缘的小胶囊（emoji × 计数），点一下 = toggle 计数。
+ * 参照 Yume Companion / IM 常见样式：白底圆角胶囊 + 描边。
+ */
+@Composable
+private fun ReactionBadge(reactions: Map<String, Int>, onToggle: (String) -> Unit) {
+    Row(
+        Modifier
+            .offset(x = 6.dp, y = (-4).dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White)
+            .border(1.dp, InkSoft.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        reactions.entries.sortedByDescending { it.value }.forEach { (emoji, count) ->
+            Text(
+                if (count > 1) "$emoji $count" else emoji,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.clickable { onToggle(emoji) },
+            )
+        }
     }
 }
 

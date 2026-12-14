@@ -16,6 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.ygkali.vocalchat.BuildConfig
 import dev.ygkali.vocalchat.R
@@ -347,6 +351,45 @@ fun ChatSettingsPage(
                                 valueRange = 0.6f..1.65f,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                        }
+                    }
+                }
+
+                SettingsSection(
+                    title = "回复风格",
+                    description = "给角色的回复定一个整体语气（M24，借鉴 SillyTavern 的风格预设）：每条回复的 system prompt 都会拼上对应指令。",
+                ) {
+                    var styleExpanded by remember { mutableStateOf(false) }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        ListItem(
+                            headlineContent = { Text(chat.replyStyle.name) },
+                            supportingContent = { Text(chat.replyStyle.desc) },
+                            trailingContent = {
+                                IconButton(onClick = { styleExpanded = !styleExpanded }) {
+                                    Icon(
+                                        if (styleExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                        "展开风格列表",
+                                    )
+                                }
+                            },
+                            colors = transparentListItem(),
+                        )
+                        if (styleExpanded) {
+                            ReplyStyles.styles.forEach { st ->
+                                ListItem(
+                                    headlineContent = {
+                                        Text(st.name, fontWeight = if (st.id == chat.replyStyleId) FontWeight.Bold else null)
+                                    },
+                                    supportingContent = { Text(st.desc) },
+                                    trailingContent = {
+                                        if (st.id == chat.replyStyleId) {
+                                            Icon(Icons.Filled.Check, "已选", tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                    },
+                                    modifier = Modifier.clickable { chat.setReplyStyle(st.id) },
+                                    colors = transparentListItem(),
+                                )
+                            }
                         }
                     }
                 }
