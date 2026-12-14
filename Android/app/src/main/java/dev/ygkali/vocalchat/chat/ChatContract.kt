@@ -33,7 +33,9 @@ data class Session(
     val id: String,
     val title: String,
     val isGroup: Boolean,
-    val characterIds: List<String>
+    val characterIds: List<String>,
+    val summary: String = "",       // M19：已折叠的「前情提要」（超出窗口的旧对话要点）；空 = 尚无
+    val summarizedCount: Int = 0    // M19：已折入 summary 的旧消息条数（增量摘要游标）
 )
 
 /** 对话生成引擎：由接线层提供（包 LlmClient + 人设 prompt），ViewModel 只依赖此接口。 */

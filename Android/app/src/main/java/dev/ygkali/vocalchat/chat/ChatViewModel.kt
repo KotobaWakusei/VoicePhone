@@ -354,8 +354,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         isReplying = true
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                // 单轮请求：system 提示角色主动开口；历史最后一条用户新消息给上下文
-                val history = buildLlmHistory(session, persona, "[用户刚回到对话，距上次聊天约 $gapHours 小时；以你的口吻主动搭话或关心一句]")
+                // M19：先把超出窗口的旧消息折叠成前情提要，再构建上下文
+                val s = refreshSummary(session)
+                val history = buildLlmHistory(s, persona, "[用户刚回到对话，距上次聊天约 $gapHours 小时；以你的口吻主动搭话或关心一句]")
                 val reply = replyLocalFirst(history) ?: replyCloud(history)
                 val (cleanReply, emotion) = Emotion.parseAndStrip(reply)
                 withContext(Dispatchers.Main) {
@@ -598,10 +599,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val session = sessions.firstOrNull { it.id == sid } ?: return
         val persona = if (session.isGroup) pickGroupPersona(session)
         else persona(session.characterIds.first())
-        val history = buildLlmHistory(session, persona, userText)
         isReplying = true
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                // M19：先把超出窗口的旧消息折叠成前情提要，再构建上下文；异常静默回退原会话
+                val s = refreshSummary(session)
+                val history = buildLlmHistory(s, persona, userText)
                 val reply = replyLocalFirst(history) ?: replyCloud(history)
                 // M5 情感链路：剥标签必须在进入消息列表之前完成，用户界面只显示干净文本
                 val (cleanReply, emotion) = Emotion.parseAndStrip(reply)
@@ -690,6 +693,54 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         return LlmClient(llmUrl, llmKey, llmModel).chat(history)
     }
 
+    // ---- M19 对话历史滚动摘要：长聊把旧消息折叠成前情提要，避免上下文只留最近 24 条的断层。 ----
+
+    /**
+     * 若历史超出 [SUMMARY_RECENT_WINDOW]，把窗口之外的旧消息增量折叠进会话前情提要并写回；
+     * 返回携带最新摘要的会话对象（供 buildLlmHistory 注入）。任何异常静默，回退原会话。
+     */
+    private suspend fun refreshSummary(session: Session): Session {
+        if (messages.size <= SUMMARY_RECENT_WINDOW) return session
+        val oldCount = messages.size - SUMMARY_RECENT_WINDOW       // 窗口之外的旧消息条数
+        val fresh = messages.take(oldCount).drop(session.summarizedCount) // 自上次摘要后新增的旧消息
+        // 新素材不足一批时不动（省 LLM 调用；这几条最旧的消息暂时不注入，损失忽略不计）
+        if (fresh.size < SUMMARY_BATCH_MIN) return session
+        return try {
+            val merged = summarizeIncrement(session, fresh)
+            val updated = session.copy(summary = merged, summarizedCount = oldCount)
+            withContext(Dispatchers.Main) {
+                val idx = sessions.indexOfFirst { it.id == session.id }
+                if (idx >= 0) sessions[idx] = updated
+                saveStore()
+            }
+            updated
+        } catch (_: Throwable) {
+            session
+        }
+    }
+
+    /** 用 LLM 把新增旧消息整合进既有前情提要；本地优先、云端兜底，返回新摘要文本。 */
+    private suspend fun summarizeIncrement(session: Session, batch: List<ChatMessage>): String {
+        val newDialog = batch
+            .filter { !it.text.isNullOrBlank() }
+            .joinToString("\n") { m ->
+                val who = if (m.isMine) "用户" else persona(m.senderId).name
+                "[$who] ${m.text!!.trim()}"
+            }
+        if (newDialog.isBlank()) return session.summary
+        val previous = session.summary.ifBlank { "无" }
+        val dialog = "已有前情提要：$previous\n\n新增对话内容：\n$newDialog"
+
+        val raw: String? = if (LlmRuntime.isModelReady()) {
+            LlmRuntime.chat(SUMMARY_PROMPT, dialog)
+        } else if (llmUrl.isNotBlank()) {
+            runCatching { LlmClient(llmUrl, llmKey, llmModel).chat(listOf("system" to SUMMARY_PROMPT, "user" to dialog)) }
+                .getOrNull()
+        } else null
+
+        return raw?.trim()?.takeIf { it.isNotBlank() } ?: session.summary
+    }
+
     /** M5 任务 B：回复成功后异步提炼记忆——最近 12 条（含刚生成的回复），全部异常静默。 */
     private fun launchMemoryExtraction(sid: String, persona: CharacterPersona) {
         val extractor = memoryExtractor ?: return
@@ -745,12 +796,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val stageDirRule =
             "\n\n[表达规则] 适当时，用圆括号包住动作或内心活动（如（歪头笑）（心里有点紧张）），" +
             "每条回复至多一两个、每个不超过二十字；说出口的台词不要放进括号。"
+        // M19 滚动摘要：把超出窗口的旧对话折叠成「前情提要」，注入 system 保证长聊上下文连贯。
+        val summarySection = session.summary.takeIf { it.isNotBlank() }
+            ?.let { "\n\n[近期对话前情提要（旧对话已折叠，供你衔接上下文）]\n$it" }
+            .orEmpty()
         val out = mutableListOf<Pair<String, String>>(
             "system" to (persona.systemPrompt + if (session.isGroup)
                 GROUP_CONVO_PROMPT.replace(
                     "{names}",
                     session.characterIds.filter { it != persona.id }.map { persona(it).name }.joinToString("、")
-                ) else "") + memorySection + emotionRule + stageDirRule
+                ) else "") + summarySection + memorySection + emotionRule + stageDirRule
         )
         messages.takeLast(24).forEach { m ->
             if (m.voicePath != null) return@forEach // 语音消息暂不进上下文（M4 补转录）
@@ -784,6 +839,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val GROUP_CONVO_PROMPT = " 你在多人聊天室里和用户以及其他角色一起聊天。" +
             "聊天室里还有：{names}。只以你自己的口吻说一小段话（一两句为宜），" +
             "不要替别人发言，不要复述别人刚说过的内容，可以自然接话或吐槽。"
+
+        /** M19：buildLlmHistory 保留的最近完整消息条数上限（超出的旧消息折叠进前情提要）。 */
+        const val SUMMARY_RECENT_WINDOW = 24
+
+        /** M19：至少新增这么多个旧消息才触发一次摘要 LLM 调用（避免每条消息都摘要、省 token）。 */
+        const val SUMMARY_BATCH_MIN = 4
+
+        /** M19：滚动摘要 prompt——把新增旧对话整合进既有前情提要，第三人称客观、只记事实。 */
+        val SUMMARY_PROMPT = "你是对话记忆整理助手。请把下面「新增对话内容」整合进「已有前情提要」，" +
+            "输出一段新的前情提要（中文，不超过 180 字，第三人称客观叙述，只记关键事实、称呼、事件与未竟话题，" +
+            "不要抒发、不要逐句复述）。若已有前情提要为“无”，则只根据新增内容归纳。直接输出摘要正文，不要任何前缀或引号。"
     }
 
     private fun newId() = System.currentTimeMillis().toString() + "-" + (0..999).random()
@@ -798,7 +864,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     val o = arr.getJSONObject(i)
                     sessions.add(Session(o.getString("id"), o.getString("title"),
                         o.getBoolean("isGroup"),
-                        o.getJSONArray("characterIds").let { a -> List(a.length()) { a.getString(it) } }))
+                        o.getJSONArray("characterIds").let { a -> List(a.length()) { a.getString(it) } },
+                        o.optString("summary", ""),
+                        o.optInt("summarizedCount", 0)))
                 }
             }
         }
@@ -833,7 +901,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             val arr = JSONArray()
             sessions.forEach { s ->
                 arr.put(JSONObject().put("id", s.id).put("title", s.title).put("isGroup", s.isGroup)
-                    .put("characterIds", JSONArray(s.characterIds)))
+                    .put("characterIds", JSONArray(s.characterIds))
+                    .put("summary", s.summary).put("summarizedCount", s.summarizedCount))
             }
             store.writeText(arr.toString())
         }
