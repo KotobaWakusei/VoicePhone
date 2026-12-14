@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
@@ -265,6 +266,7 @@ private fun SessionItem(chat: ChatViewModel, s: Session, onOpenMemory: (String) 
     }
     val time = formatTime(last?.timestamp ?: 0L)
     var menuOpen by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
     // 长按菜单「进入角色记忆页」的目标角色：单聊=该角色；群聊=第一位角色
     val memoryPid = firstPersona?.id
     // 按压时整卡轻微缩放，替代生硬的瞬时反馈
@@ -295,6 +297,21 @@ private fun SessionItem(chat: ChatViewModel, s: Session, onOpenMemory: (String) 
                     onClick = {
                         menuOpen = false
                         memoryPid?.let(onOpenMemory)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("导出会话") },
+                    onClick = {
+                        menuOpen = false
+                        val md = chat.exportSession(s.id)
+                        if (md != null) {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, md)
+                                putExtra(Intent.EXTRA_SUBJECT, "${s.title} 对话记录")
+                            }
+                            ctx.startActivity(Intent.createChooser(intent, "导出 ${s.title}"))
+                        }
                     },
                 )
                 DropdownMenuItem(

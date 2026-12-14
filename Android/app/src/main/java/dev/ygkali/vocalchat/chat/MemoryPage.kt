@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 
 // 风格常量与 ChatScreens.kt 同值（各文件私有，不跨文件引用别人的 private 常量）
 private val PageBg = Color(0xFFECECF4)
@@ -61,6 +63,7 @@ private val InkSoft = Color(0xFF6B6685)
 @Composable
 fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
     val persona = chat.personas.firstOrNull { it.id == personaId }
+    val context = LocalContext.current
     // memoriesOf 返回普通 List 而非状态，用 rev 计数在删除/清空后触发重算
     var rev by remember { mutableIntStateOf(0) }
     val memories = remember(rev) { chat.memoriesOf(personaId) }
@@ -92,6 +95,12 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
                     }
                 },
                 actions = {
+                    // M22：世界书模板一键导入
+                    TextButton(onClick = {
+                        WorldBookTemplates.items.forEach { chat.addMemory(personaId, it.text, it.keywords) }
+                        rev++
+                        Toast.makeText(context, "已导入 ${WorldBookTemplates.items.size} 条模板", Toast.LENGTH_SHORT).show()
+                    }) { Text("模板") }
                     IconButton(onClick = { addText = ""; addKeywords = ""; showAdd = true }) {
                         Icon(Icons.Filled.Add, "添加记忆", tint = InkSoft)
                     }

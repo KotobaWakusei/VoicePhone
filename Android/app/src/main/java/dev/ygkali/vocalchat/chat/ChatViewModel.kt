@@ -426,6 +426,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         saveStore()
     }
 
+    /** M20：把某个会话导出成 Markdown 对话记录（文本），找不到会话返回 null。 */
+    fun exportSession(sid: String): String? {
+        val session = sessions.firstOrNull { it.id == sid } ?: return null
+        return ChatExporter.markdown(session, personas.toList(), messages.filter { it.sessionId == sid })
+    }
+
     /** App 内一键下载本地模型（ModelScope 国内 CDN，断点续传）。 */
     fun downloadModel() {
         if (isDownloading) return

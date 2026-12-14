@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -81,6 +82,8 @@ private const val NEW_ID = "__new"
 fun PersonaEditorPage(chat: ChatViewModel, studio: dev.ygkali.vocalchat.studio.StudioViewModel, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<CharacterPersona?>(null) }
     var confirmDelete by remember { mutableStateOf<CharacterPersona?>(null) }
+    // M21：角色卡预设库（一键添加 8 个原创人设）
+    var showPresets by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     // M9：SillyTavern 角色卡 PNG 导入（列表态 TopAppBar 图标入口）
@@ -144,6 +147,7 @@ fun PersonaEditorPage(chat: ChatViewModel, studio: dev.ygkali.vocalchat.studio.S
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
                     },
                     actions = {
+                        TextButton(onClick = { showPresets = true }) { Text("预设") }
                         IconButton(onClick = { importCard.launch("image/png") }) {
                             Icon(Icons.Filled.Add, "导入角色卡 PNG")
                         }
@@ -227,6 +231,35 @@ fun PersonaEditorPage(chat: ChatViewModel, studio: dev.ygkali.vocalchat.studio.S
                     }) { Text("删除", color = Purple) }
                 },
                 dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("取消") } },
+            )
+        }
+
+        if (showPresets) {
+            AlertDialog(
+                onDismissRequest = { showPresets = false },
+                title = { Text("从预设添加角色") },
+                text = {
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                        items(PersonaPresets.presets) { pre ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                                    chat.addPersona(pre.name, pre.systemPrompt, pre.greeting, pre.colorHex)
+                                    Toast.makeText(context, "已添加角色：${pre.name}", Toast.LENGTH_SHORT).show()
+                                    showPresets = false
+                                }.padding(horizontal = 6.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PersonaAvatar(pre.name, pre.colorHex, 36.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Text(pre.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = InkDark)
+                                    Text(pre.tagline, style = MaterialTheme.typography.labelSmall, color = InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showPresets = false }) { Text("取消") } },
             )
         }
     } else {
