@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ygkali.vocalchat.AppSettingsRepository
 import dev.ygkali.vocalchat.studio.CallScreen
 import dev.ygkali.vocalchat.studio.StudioViewModel
 
@@ -47,9 +49,16 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
         return s?.characterIds?.firstOrNull() ?: chat.personas.firstOrNull()?.id.orEmpty()
     }
 
+    val dark = when (studio.theme) {
+        AppSettingsRepository.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        AppSettingsRepository.ThemeMode.LIGHT -> false
+        AppSettingsRepository.ThemeMode.DARK -> true
+    }
+
     // 路由切换动画：ordinal 更大 = 前进（新页从右入、旧页往左出），更小 = 后退（反向）。
     // content 用 AnimatedContent 的 lambda 参数分发， outgoing 内容在过渡期内仍保持组合，
     // 记得 SaveableStateHolder 由 AnimatedContent 提供；CALL 的权限流程不受影响。
+    ChatThemeContainer(dark = dark) {
     AnimatedContent(
         targetState = route,
         transitionSpec = {
@@ -102,6 +111,7 @@ fun ChatHost(studio: StudioViewModel, modifier: Modifier = Modifier) {
                 onOpenMemory = { pid -> openMemory(pid, ChatRoute.SESSIONS) },
             )
         }
+    }
     }
 }
 

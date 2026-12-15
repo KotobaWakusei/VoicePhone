@@ -49,11 +49,12 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 
 // 风格常量与 ChatScreens.kt 同值（各文件私有，不跨文件引用别人的 private 常量）
-private val PageBg = Color(0xFFECECF4)
-private val Purple = Color(0xFF7C4DFF)
-private val ItemBg = Color(0xFFF3F0FB)
-private val InkDark = Color(0xFF1C1B1F)
-private val InkSoft = Color(0xFF6B6685)
+private val PageBg: Color @Composable get() = ChatTheme.palette.bg
+private val Purple: Color @Composable get() = ChatTheme.palette.accent
+private val ItemBg: Color @Composable get() = ChatTheme.palette.card
+private val InkDark: Color @Composable get() = ChatTheme.palette.ink
+private val InkSoft: Color @Composable get() = ChatTheme.palette.inkSoft
+private val OnAccent: Color @Composable get() = ChatTheme.palette.onAccent
 
 /**
  * M5 任务 C：角色长期记忆管理页。
@@ -128,7 +129,7 @@ fun MemoryPage(chat: ChatViewModel, personaId: String, onBack: () -> Unit) {
                         .background(if (selected) Purple else ItemBg, RoundedCornerShape(14.dp))
                         .clickable { tab = idx }
                         .padding(horizontal = 16.dp, vertical = 6.dp),
-                    color = if (selected) Color.White else InkSoft,
+                    color = if (selected) OnAccent else InkSoft,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 )

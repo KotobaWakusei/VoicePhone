@@ -137,13 +137,17 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
-private val PageBg = Color(0xFFECECF4)
-private val Purple = Color(0xFF7C4DFF)
-private val ItemBg = Color(0xFFF3F0FB)
-private val InputBg = Color(0xFFEFEBFA)
-private val InkDark = Color(0xFF1C1B1F)
-private val InkSoft = Color(0xFF6B6685)
-private val RecRed = Color(0xFFE53935)
+// GUI 重写：chat 侧配色统一收口到 ChatTheme（浅/深双调 + 跟随宿主亮暗）。
+// 保留原名作为 @Composable 快捷 getter，避免改动下面几十处引用点；stylreply 等非组合函数改用参数传入。
+private val PageBg: Color @Composable get() = ChatTheme.palette.bg
+private val Purple: Color @Composable get() = ChatTheme.palette.accent
+private val ItemBg: Color @Composable get() = ChatTheme.palette.card
+private val InputBg: Color @Composable get() = ChatTheme.palette.inputBg
+private val InkDark: Color @Composable get() = ChatTheme.palette.ink
+private val InkSoft: Color @Composable get() = ChatTheme.palette.inkSoft
+private val RecRed: Color @Composable get() = ChatTheme.palette.rec
+private val BubbleOther: Color @Composable get() = ChatTheme.palette.bubbleOther
+private val OnAccent: Color @Composable get() = ChatTheme.palette.onAccent
 
 /** M11 内心戏：圆括号/全角括号包住的舞台指示（动作、内心活动）。 */
 private val StageDir = Regex("[（(][^（）()\n]{1,40}[）)]")
@@ -152,11 +156,11 @@ private val StageDir = Regex("[（(][^（）()\n]{1,40}[）)]")
  * M11 内心戏（借鉴 Open-LLM-VTuber think_tag_prompt）：括号内的动作/内心话
  * 用浅色斜体渲染——读得出「语气」，但视觉上与正式台词分层；TTS 端 M9b 已剥。
  */
-private fun styledReply(text: String): AnnotatedString = buildAnnotatedString {
+private fun styledReply(text: String, soft: Color): AnnotatedString = buildAnnotatedString {
     var last = 0
     for (m in StageDir.findAll(text)) {
         append(text, last, m.range.first)
-        withStyle(SpanStyle(color = InkSoft, fontStyle = FontStyle.Italic)) { append(m.value) }
+        withStyle(SpanStyle(color = soft, fontStyle = FontStyle.Italic)) { append(m.value) }
         last = m.range.last + 1
     }
     append(text, last, text.length)
@@ -182,7 +186,8 @@ fun SessionsPage(
     }
 
     Scaffold(
-        containerColor = PageBg,
+        modifier = Modifier.fillMaxSize().background(chatBackgroundBrush()),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
@@ -200,7 +205,7 @@ fun SessionsPage(
                         Text("VocalChat", fontWeight = FontWeight.Bold, color = InkDark)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 actions = {
                     IconButton(onClick = {
                         searchOpen = !searchOpen
@@ -255,7 +260,7 @@ fun SessionsPage(
                 FloatingActionButton(
                     onClick = { fabsOpen = !fabsOpen },
                     containerColor = Purple,
-                    contentColor = Color.White,
+                    contentColor = OnAccent,
                 ) {
                     Icon(
                         if (fabsOpen) Icons.Filled.Close else Icons.Filled.Add,
@@ -559,11 +564,12 @@ fun ChatThreadPage(
     }
 
     Scaffold(
-        containerColor = PageBg,
+        modifier = Modifier.fillMaxSize().background(chatBackgroundBrush()),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBg),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
                 },
@@ -706,8 +712,8 @@ private fun MessageRow(
     var editingId by remember { mutableStateOf<String?>(null) }
     var editingText by remember { mutableStateOf("") }
     val persona = if (m.isMine) null else chat.personas.firstOrNull { it.id == m.senderId }
-    val bubbleColor = if (m.isMine) Purple else Color.White
-    val contentColor = if (m.isMine) Color.White else InkDark
+    val bubbleColor = if (m.isMine) Purple else BubbleOther
+    val contentColor = if (m.isMine) OnAccent else InkDark
     Row(Modifier.fillMaxWidth()) {
         if (!m.isMine && group) {
             InitialAvatar(persona?.name ?: "·", persona?.let { Color(it.colorHex) } ?: Purple, 28.dp,
@@ -739,9 +745,9 @@ private fun MessageRow(
                     when {
                         path != null ->
                             VoiceContent(path, m.voiceDurationSec, m.isMine, playing) { onTogglePlay(path) }
-                        m.imageUri != null -> ImageContent(m)
+                        m.imageUri != null -> ImageContent(m, contentColor)
                         else -> Text(
-                            styledReply(m.text ?: ""),
+                            styledReply(m.text ?: "", InkSoft),
                             color = contentColor,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -854,7 +860,7 @@ private fun ReactionBadge(reactions: Map<String, Int>, onToggle: (String) -> Uni
         Modifier
             .offset(x = 6.dp, y = (-4).dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White)
+            .background(BubbleOther)
             .border(1.dp, InkSoft.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -871,7 +877,7 @@ private fun ReactionBadge(reactions: Map<String, Int>, onToggle: (String) -> Uni
 
 /** 图片消息气泡（M5 任务 D）：缩略图 + 可选附言；看图走云端 VL，带「云端」小标记。 */
 @Composable
-private fun ImageContent(m: ChatMessage) {
+private fun ImageContent(m: ChatMessage, tint: Color) {
     val thumb = remember(m.imageUri) { m.imageUri?.let { VisionClient.loadThumb(it) } }
     Column(Modifier.padding(8.dp)) {
         thumb?.let { bmp ->
@@ -885,14 +891,14 @@ private fun ImageContent(m: ChatMessage) {
         m.text?.takeIf { it.isNotBlank() }?.let {
             Text(
                 it,
-                color = Color.White,
+                color = tint,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
             )
         }
         Text(
             stringResource(R.string.vision_tag),
-            color = Color.White.copy(alpha = 0.65f),
+            color = tint.copy(alpha = 0.65f),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
         )
@@ -907,7 +913,7 @@ private fun VoiceContent(
     playing: Boolean,
     onToggle: () -> Unit,
 ) {
-    val tint = if (mine) Color.White else Purple
+    val tint = if (mine) OnAccent else Purple
     Row(
         Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1016,8 +1022,8 @@ private fun InputBar(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { onSend() }),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = BubbleOther,
+                        unfocusedContainerColor = BubbleOther,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
@@ -1040,7 +1046,7 @@ private fun InputBar(
                         .clickable(interactionSource = sendInteraction, indication = null, onClick = onSend),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, "发送", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.Send, "发送", tint = OnAccent, modifier = Modifier.size(20.dp))
                 }
             }
             MicButton(recording, onMic)
@@ -1076,20 +1082,21 @@ private fun MicButtonContent(recording: Boolean, ringScale: Float, ringAlpha: Fl
     val micInteraction = remember { MutableInteractionSource() }
     val micPressed by micInteraction.collectIsPressedAsState()
     val micScale by animateFloatAsState(if (micPressed) 0.9f else 1f, label = "micPress")
+    val recColor = RecRed  // drawBehind 的 lambda 非组合，先把 @Composable 颜色取出
     Box(
         Modifier.size(46.dp)
             .drawBehind {
                 if (recording && ringAlpha > 0f) {
-                    drawCircle(RecRed.copy(alpha = ringAlpha), radius = size.minDimension / 2f * ringScale)
+                    drawCircle(recColor.copy(alpha = ringAlpha), radius = size.minDimension / 2f * ringScale)
                 }
             }
             .graphicsLayer { scaleX = micScale; scaleY = micScale }
             .clip(CircleShape)
-            .background(if (recording) RecRed else Purple)
+            .background(if (recording) recColor else Purple)
             .clickable(interactionSource = micInteraction, indication = null, onClick = onMic),
         contentAlignment = Alignment.Center,
     ) {
-        if (recording) StopGlyph(Color.White, Modifier.size(15.dp)) else MicGlyph(Color.White, Modifier.size(24.dp))
+        if (recording) StopGlyph(OnAccent, Modifier.size(15.dp)) else MicGlyph(OnAccent, Modifier.size(24.dp))
     }
 }
 
@@ -1187,14 +1194,7 @@ private fun rememberErrorSnackbar(chat: ChatViewModel): SnackbarHostState {
     return state
 }
 
-/** 同色系明暗：按系数缩放 RGB（>1 提亮，<1 压暗），保持色相。 */
-private fun shade(c: Color, factor: Float): Color =
-    Color(
-        (c.red * factor).coerceIn(0f, 1f),
-        (c.green * factor).coerceIn(0f, 1f),
-        (c.blue * factor).coerceIn(0f, 1f),
-        c.alpha,
-    )
+/** 同色系明暗 shade() 已上移到 chat/ChatTheme.kt（公开共享，供 ChatTheme 与各 chat 页面复用）。 */
 
 private fun formatTime(ts: Long): String {
     if (ts <= 0L) return ""

@@ -58,12 +58,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// 风格常量与 ChatScreens.kt 同值（各文件私有，不跨文件引用别人的 private 常量）
-private val PageBg = Color(0xFFECECF4)
-private val Purple = Color(0xFF7C4DFF)
-private val ItemBg = Color(0xFFF3F0FB)
-private val InkDark = Color(0xFF1C1B1F)
-private val InkSoft = Color(0xFF6B6685)
+// 风格常量统一走 ChatTheme.palette（浅深双调随宿主，不再各自硬编码）
+private val PageBg: Color @Composable get() = ChatTheme.palette.bg
+private val Purple: Color @Composable get() = ChatTheme.palette.accent
+private val ItemBg: Color @Composable get() = ChatTheme.palette.card
+private val InkDark: Color @Composable get() = ChatTheme.palette.ink
+private val InkSoft: Color @Composable get() = ChatTheme.palette.inkSoft
+private val OnAccent: Color @Composable get() = ChatTheme.palette.onAccent
 
 /** 6 个预设主题色（任务 A 规格）。 */
 private val PresetColors = listOf(
@@ -164,7 +165,7 @@ fun PersonaEditorPage(chat: ChatViewModel, studio: dev.ygkali.vocalchat.studio.S
                         )
                     },
                     containerColor = Purple,
-                    contentColor = Color.White,
+                    contentColor = OnAccent,
                 ) { Icon(Icons.Filled.Add, "新建角色") }
             },
         ) { padding ->

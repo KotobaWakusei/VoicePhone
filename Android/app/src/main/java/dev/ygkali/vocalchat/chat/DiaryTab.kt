@@ -43,11 +43,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// 风格常量与 MemoryPage.kt 同值（各文件私有，不跨文件引用）
-private val ItemBg = Color(0xFFF3F0FB)
-private val Purple = Color(0xFF7C4DFF)
-private val InkDark = Color(0xFF1C1B1F)
-private val InkSoft = Color(0xFF6B6685)
+// 风格常量统一取自 ChatTheme.palette（深浅随宿主亮暗）
+private val ItemBg: Color @Composable get() = ChatTheme.palette.card
+private val Purple: Color @Composable get() = ChatTheme.palette.accent
+private val InkDark: Color @Composable get() = ChatTheme.palette.ink
+private val InkSoft: Color @Composable get() = ChatTheme.palette.inkSoft
+private val OnAccent: Color @Composable get() = ChatTheme.palette.onAccent
 
 private val DateFmt = SimpleDateFormat("yyyy/M/d HH:mm", Locale.CHINA)
 
@@ -165,7 +166,7 @@ fun DiaryTab(chat: ChatViewModel, personaId: String, personaName: String?, modif
             },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             containerColor = Purple,
-            contentColor = Color.White,
+            contentColor = OnAccent,
         ) { Icon(Icons.Filled.Edit, "写日记") }
     }
 
