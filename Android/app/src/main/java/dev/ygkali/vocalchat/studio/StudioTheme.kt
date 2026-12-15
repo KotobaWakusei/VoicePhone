@@ -20,7 +20,7 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
-// Paper and clay in daylight; the same hue relationships soften for evening use.
+// Iris and twilight: one violet identity, tempered for evening use.
 internal fun oklch(lightness: Double, chroma: Double, hue: Double): Color {
     val a = chroma * cos(Math.toRadians(hue))
     val b = chroma * sin(Math.toRadians(hue))
@@ -35,32 +35,32 @@ internal fun oklch(lightness: Double, chroma: Double, hue: Double): Color {
 }
 
 private val Light = lightColorScheme(
-    primary = oklch(.49, .13, 40.0), onPrimary = oklch(.99, .005, 75.0),
-    primaryContainer = oklch(.93, .035, 55.0), onPrimaryContainer = oklch(.36, .08, 40.0),
-    secondary = oklch(.47, .035, 55.0), onSecondary = oklch(.99, .005, 75.0),
-    secondaryContainer = oklch(.93, .016, 65.0), onSecondaryContainer = oklch(.30, .02, 55.0),
+    primary = oklch(.52, .18, 290.0), onPrimary = oklch(.99, .004, 290.0),
+    primaryContainer = oklch(.94, .05, 286.0), onPrimaryContainer = oklch(.34, .12, 290.0),
+    secondary = oklch(.48, .04, 294.0), onSecondary = oklch(.99, .004, 290.0),
+    secondaryContainer = oklch(.93, .03, 290.0), onSecondaryContainer = oklch(.30, .05, 290.0),
     tertiary = oklch(.50, .15, 250.0), tertiaryContainer = oklch(.86, .12, 91.0),
-    background = oklch(.98, .006, 75.0), onBackground = oklch(.23, .012, 55.0),
-    surface = oklch(.98, .006, 75.0), onSurface = oklch(.23, .012, 55.0),
-    surfaceVariant = oklch(.94, .008, 65.0), onSurfaceVariant = oklch(.47, .014, 55.0),
-    surfaceContainer = oklch(.96, .008, 65.0), surfaceContainerLow = oklch(.99, .004, 75.0),
-    surfaceContainerHigh = oklch(.93, .008, 65.0),
-    outline = oklch(.58, .012, 55.0), outlineVariant = oklch(.87, .01, 65.0),
+    background = oklch(.98, .005, 290.0), onBackground = oklch(.24, .015, 290.0),
+    surface = oklch(.98, .005, 290.0), onSurface = oklch(.24, .015, 290.0),
+    surfaceVariant = oklch(.94, .008, 290.0), onSurfaceVariant = oklch(.45, .018, 290.0),
+    surfaceContainer = oklch(.96, .006, 290.0), surfaceContainerLow = oklch(.99, .003, 290.0),
+    surfaceContainerHigh = oklch(.93, .008, 290.0),
+    outline = oklch(.58, .015, 290.0), outlineVariant = oklch(.87, .012, 290.0),
     error = oklch(.48, .18, 25.0), errorContainer = oklch(.95, .025, 25.0),
     onErrorContainer = oklch(.38, .12, 25.0),
 )
 private val Dark = darkColorScheme(
-    primary = oklch(.79, .105, 50.0), onPrimary = oklch(.23, .04, 40.0),
-    primaryContainer = oklch(.32, .05, 40.0), onPrimaryContainer = oklch(.90, .05, 55.0),
-    secondary = oklch(.77, .03, 65.0), onSecondary = oklch(.24, .012, 55.0),
-    secondaryContainer = oklch(.30, .015, 55.0), onSecondaryContainer = oklch(.91, .012, 65.0),
+    primary = oklch(.80, .12, 290.0), onPrimary = oklch(.22, .06, 290.0),
+    primaryContainer = oklch(.34, .08, 290.0), onPrimaryContainer = oklch(.92, .05, 290.0),
+    secondary = oklch(.78, .04, 292.0), onSecondary = oklch(.24, .02, 290.0),
+    secondaryContainer = oklch(.30, .03, 290.0), onSecondaryContainer = oklch(.91, .02, 290.0),
     tertiary = oklch(.82, .12, 245.0), tertiaryContainer = oklch(.44, .08, 85.0),
-    background = oklch(.18, .008, 55.0), onBackground = oklch(.92, .008, 65.0),
-    surface = oklch(.18, .008, 55.0), onSurface = oklch(.92, .008, 65.0),
-    surfaceVariant = oklch(.28, .009, 55.0), onSurfaceVariant = oklch(.75, .012, 65.0),
-    surfaceContainer = oklch(.23, .008, 55.0), surfaceContainerLow = oklch(.21, .008, 55.0),
-    surfaceContainerHigh = oklch(.29, .009, 55.0),
-    outline = oklch(.62, .01, 65.0), outlineVariant = oklch(.36, .01, 55.0),
+    background = oklch(.18, .008, 290.0), onBackground = oklch(.92, .008, 290.0),
+    surface = oklch(.18, .008, 290.0), onSurface = oklch(.92, .008, 290.0),
+    surfaceVariant = oklch(.28, .009, 290.0), onSurfaceVariant = oklch(.76, .012, 290.0),
+    surfaceContainer = oklch(.23, .008, 290.0), surfaceContainerLow = oklch(.21, .008, 290.0),
+    surfaceContainerHigh = oklch(.29, .009, 290.0),
+    outline = oklch(.62, .01, 290.0), outlineVariant = oklch(.36, .01, 290.0),
     error = oklch(.80, .10, 25.0), errorContainer = oklch(.30, .07, 25.0),
     onErrorContainer = oklch(.90, .05, 25.0),
 )
