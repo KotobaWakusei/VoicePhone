@@ -103,7 +103,7 @@ fun CallScreen(vm: StudioViewModel, onHangUp: () -> Unit) {
                 transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(350)) },
                 label = "statusFade",
             ) { s ->
-                Text(s, color = Color(0xFFB0B4BE), style = MaterialTheme.typography.bodyLarge)
+                Text(s, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
             }
             Text(time, color = Color.White, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.weight(1f))
@@ -121,13 +121,15 @@ fun CallScreen(vm: StudioViewModel, onHangUp: () -> Unit) {
                 animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
                 label = "haloAlpha",
             )
+            val primary = MaterialTheme.colorScheme.primary
+            val tertiary = MaterialTheme.colorScheme.tertiary
             Box(
                 Modifier.size(112.dp)
                     .drawBehind {
-                        drawCircle(Color(0xFF7C4DFF).copy(alpha = haloAlpha), radius = size.minDimension / 2f * haloScale)
+                        drawCircle(primary.copy(alpha = haloAlpha), radius = size.minDimension / 2f * haloScale)
                     }
                     .clip(CircleShape).background(
-                        Brush.verticalGradient(listOf(Color(0xFF7C4DFF), Color(0xFF448AFF)))
+                        Brush.verticalGradient(listOf(primary, tertiary))
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -138,7 +140,7 @@ fun CallScreen(vm: StudioViewModel, onHangUp: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text(
                 subtitle.orEmpty(),
-                color = Color(0xFFE4E6EB),
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 maxLines = 3,

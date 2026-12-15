@@ -268,8 +268,8 @@ private val ThemeMode.label get() = when (this) {
 /** 主题预览色点：跟随系统=明暗渐变，浅/深=对应底色。 */
 @Composable
 private fun ThemeDot(mode: ThemeMode) {
-    val light = Color(0xFFFFFBFE)
-    val dark = Color(0xFF313033)
+    val light = Color(0xFFF6F4FC)
+    val dark = Color(0xFF201D30)
     val base = Modifier.size(16.dp).clip(CircleShape).border(
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), CircleShape)
     when (mode) {
